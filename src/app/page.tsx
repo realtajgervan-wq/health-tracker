@@ -1,84 +1,99 @@
+"use client";
+
+// Phase 3 — daily dashboard (SPEC.md §5): macro rings + micronutrient
+// completeness for any day, live from the log. Goals come from the seeded
+// default Goal row; Phase 4 adds editing.
+
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { useState } from "react";
+import { addDays, dayLabel, todayLocal } from "@/lib/date";
+import { scaleProfile, sumProfiles } from "@/lib/food/scale";
+import { scoreDay } from "@/lib/goals/score";
+import { useDayLog } from "@/components/log/hooks";
+import { useGoal } from "@/components/dashboard/hooks";
+import { MacroRings } from "@/components/dashboard/MacroRings";
+import { MicroPanel } from "@/components/dashboard/MicroPanel";
 
-export const dynamic = "force-dynamic";
+export default function DashboardPage() {
+  const [date, setDate] = useState(todayLocal);
+  const day = useDayLog(date);
+  const goal = useGoal();
 
-// Phase 0 proof: read the seeded Food row back from Supabase and display it.
-export default async function Home() {
-  let food = null;
-  let dbError: string | null = null;
-
-  try {
-    food = await prisma.food.findFirst({ include: { per100g: true } });
-  } catch (e) {
-    dbError = e instanceof Error ? e.message : String(e);
-  }
+  const entries = day.data ?? [];
+  const totals = sumProfiles(
+    entries.map((e) => scaleProfile(e.food.per100g, e.gramsConsumed)),
+  );
+  const score = goal.data ? scoreDay(totals, goal.data.microTargets) : null;
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="mb-2 flex items-baseline justify-between">
-          <p className="text-xs uppercase tracking-[0.2em] text-text-faint">
-            Phase 0 · database check
-          </p>
-          <Link href="/log" className="text-sm text-accent">
+    <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28">
+      <header className="sticky top-0 z-10 -mx-4 bg-base/95 px-4 pb-3 pt-5 backdrop-blur">
+        <div className="mb-3 flex items-baseline justify-between">
+          <p className="text-xs uppercase tracking-[0.2em] text-text-faint">Dashboard</p>
+          <Link href={`/log?date=${date}`} className="text-sm text-accent">
             Log →
           </Link>
         </div>
 
-        {dbError ? (
-          <div className="rounded-panel border border-edge bg-surface p-6">
-            <h1 className="mb-2 font-medium text-warn">Database not reachable</h1>
-            <p className="text-sm leading-relaxed text-text-muted">
-              Fill in <code className="font-mono text-text">.env.local</code>, then run{" "}
-              <code className="font-mono text-text">npm run db:migrate</code> and{" "}
-              <code className="font-mono text-text">npm run db:seed</code>.
-            </p>
-            <p className="mt-4 break-all font-mono text-xs text-text-faint">{dbError}</p>
-          </div>
-        ) : !food ? (
-          <div className="rounded-panel border border-edge bg-surface p-6">
-            <h1 className="mb-2 font-medium">No foods yet</h1>
-            <p className="text-sm text-text-muted">
-              Run <code className="font-mono text-text">npm run db:seed</code> to insert the
-              test row.
-            </p>
-          </div>
-        ) : (
-          <div className="glow-accent rounded-panel border border-edge bg-surface p-6">
-            <div className="mb-6 flex items-baseline justify-between gap-4">
-              <h1 className="text-xl font-medium tracking-tight">{food.name}</h1>
-              <span className="rounded-control bg-accent-faint px-2 py-0.5 font-mono text-xs text-accent">
-                {food.source}:{food.sourceId}
-              </span>
-            </div>
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => setDate((d) => addDays(d, -1))}
+            aria-label="Previous day"
+            className="grid h-10 w-10 place-items-center rounded-control border border-edge text-text-muted active:bg-surface"
+          >
+            ‹
+          </button>
+          <label className="relative text-center">
+            <span className="block text-lg font-medium tracking-tight">
+              {dayLabel(date)}
+            </span>
+            <span className="block font-mono text-xs text-text-faint tabular-nums">
+              {date}
+            </span>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => e.target.value && setDate(e.target.value)}
+              aria-label="Pick date"
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+          </label>
+          <button
+            onClick={() => setDate((d) => addDays(d, 1))}
+            aria-label="Next day"
+            className="grid h-10 w-10 place-items-center rounded-control border border-edge text-text-muted active:bg-surface"
+          >
+            ›
+          </button>
+        </div>
+      </header>
 
-            <dl className="grid grid-cols-4 gap-3 text-center">
-              {[
-                { label: "kcal", value: food.per100g?.energy_kcal },
-                { label: "protein", value: food.per100g?.protein_g, unit: "g" },
-                { label: "carbs", value: food.per100g?.carbs_g, unit: "g" },
-                { label: "fat", value: food.per100g?.fat_g, unit: "g" },
-              ].map(({ label, value, unit }) => (
-                <div key={label} className="rounded-control bg-surface-raised py-3">
-                  <dd className="text-lg font-medium tabular-nums text-accent">
-                    {value ?? "—"}
-                    {unit && <span className="text-xs text-text-muted"> {unit}</span>}
-                  </dd>
-                  <dt className="mt-1 text-xs text-text-muted">{label}</dt>
-                </div>
-              ))}
-            </dl>
+      {day.isError || goal.isError ? (
+        <p className="mt-8 text-center text-sm text-warn">
+          Couldn&apos;t load this day. Check the connection and try again.
+        </p>
+      ) : !score ? (
+        <p className="mt-8 text-center text-sm text-text-faint">Loading…</p>
+      ) : (
+        <div className="mt-4 space-y-4">
+          <section className="rounded-panel border border-edge bg-surface p-5">
+            <h2 className="mb-4 text-xs uppercase tracking-[0.2em] text-text-faint">
+              Macros
+            </h2>
+            <MacroRings totals={totals} targets={goal.data!.macroTargets} />
+          </section>
 
-            <p className="mt-6 text-xs text-text-faint">
-              per 100 g · default serving {food.defaultServingG} g · potassium{" "}
-              <span className="tabular-nums text-text-muted">
-                {food.per100g?.potassium_mg ?? "—"} mg
-              </span>
-            </p>
-          </div>
-        )}
-      </div>
+          <MicroPanel score={score} hasEntries={entries.length > 0} />
+        </div>
+      )}
+
+      <Link
+        href={`/log?date=${date}&add=1`}
+        aria-label="Quick add food"
+        className="glow-accent fixed bottom-6 right-6 grid h-14 w-14 place-items-center rounded-full bg-accent text-2xl font-medium text-base"
+      >
+        +
+      </Link>
     </main>
   );
 }
