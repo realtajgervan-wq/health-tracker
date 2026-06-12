@@ -67,6 +67,15 @@ export async function cacheFoods(foods: NormalizedFood[]): Promise<CachedFood[]>
   return cached;
 }
 
+/** Canonical profile from a stored NutrientProfile row (drops row ids). */
+export function profileFromRow(
+  stored: Record<keyof NutrientProfile, number | null>,
+): NutrientProfile {
+  return Object.fromEntries(
+    NUTRIENT_KEYS.map((k) => [k, stored[k]]),
+  ) as unknown as NutrientProfile;
+}
+
 /** Serve a barcode from cache without hitting Open Food Facts again. */
 export async function getCachedFood(
   source: "usda" | "off",
@@ -78,10 +87,7 @@ export async function getCachedFood(
   });
   if (!row || !row.per100g) return null;
 
-  const stored = row.per100g;
-  const profile = Object.fromEntries(
-    NUTRIENT_KEYS.map((k) => [k, stored[k]]),
-  ) as unknown as NutrientProfile;
+  const profile = profileFromRow(row.per100g);
 
   return {
     id: row.id,

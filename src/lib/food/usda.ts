@@ -60,10 +60,17 @@ export async function searchUsdaFoods(
     hits.push(...(branded.foods ?? []));
   }
 
-  const details = await Promise.all(
+  // USDA search occasionally returns FDC IDs whose details endpoint 404s
+  // (stale index entries); skip those instead of failing the whole search.
+  const details = await Promise.allSettled(
     hits.map((f) => usdaFetch(`/food/${f.fdcId}`, {}) as Promise<UsdaFood>),
   );
-  return details.map(normalizeUsdaFood);
+  return details
+    .filter((d): d is PromiseFulfilledResult<UsdaFood> => {
+      if (d.status === "rejected") console.warn("Skipping food:", d.reason);
+      return d.status === "fulfilled";
+    })
+    .map((d) => normalizeUsdaFood(d.value));
 }
 
 export async function getUsdaFood(fdcId: string): Promise<NormalizedFood> {

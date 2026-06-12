@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -16,9 +17,14 @@ export default async function Home() {
   return (
     <main className="flex flex-1 items-center justify-center p-6">
       <div className="w-full max-w-md">
-        <p className="mb-2 text-xs uppercase tracking-[0.2em] text-text-faint">
-          Phase 0 · database check
-        </p>
+        <div className="mb-2 flex items-baseline justify-between">
+          <p className="text-xs uppercase tracking-[0.2em] text-text-faint">
+            Phase 0 · database check
+          </p>
+          <Link href="/log" className="text-sm text-accent">
+            Log →
+          </Link>
+        </div>
 
         {dbError ? (
           <div className="rounded-panel border border-edge bg-surface p-6">
