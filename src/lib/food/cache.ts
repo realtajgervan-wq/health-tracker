@@ -7,6 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import {
   hasCoreMacros,
   NUTRIENT_KEYS,
+  type FoodSource,
   type NormalizedFood,
   type NutrientProfile,
 } from "./types";
@@ -78,7 +79,7 @@ export function profileFromRow(
 
 /** Serve a barcode from cache without hitting Open Food Facts again. */
 export async function getCachedFood(
-  source: "usda" | "off",
+  source: FoodSource,
   sourceId: string,
 ): Promise<CachedFood | null> {
   const row = await prisma.food.findUnique({

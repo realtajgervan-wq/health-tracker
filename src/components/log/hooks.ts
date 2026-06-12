@@ -9,7 +9,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { CachedFood } from "@/lib/food";
+import type { CachedFood, NutrientKey } from "@/lib/food";
 import type { LogEntryDTO, Meal } from "@/lib/log/types";
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -43,6 +43,32 @@ export function useFoodSearch(query: string) {
       staleTime: 5 * 60_000, // results are server-cached; don't re-hit USDA
     }),
   };
+}
+
+export interface CustomFoodPayload {
+  name: string;
+  brand: string | null;
+  servingGrams: number;
+  /** Per-serving label values; omitted keys are stored as null (unknown). */
+  perServing: Partial<Record<NutrientKey, number>>;
+}
+
+/** Create (no id) or update (id) a custom food; returns it ready to log. */
+export function useSaveCustomFood() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id?: string; payload: CustomFoodPayload }) =>
+      api<{ food: CachedFood }>(
+        id ? `/api/foods/custom/${id}` : "/api/foods/custom",
+        {
+          method: id ? "PATCH" : "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      ).then((r) => r.food),
+    // Custom foods appear in search results; drop stale cached searches.
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["food-search"] }),
+  });
 }
 
 export function useAddEntry(date: string) {

@@ -248,4 +248,67 @@ biometrics it surfaces (e.g. debloat surfaces water + sodium).
   are a v2. Ship logging + dashboard + goals + biometrics first.
 - **Wellbeing framing:** keep targets food-first and balanced; avoid anything that
   nudges toward restriction or supplement megadosing.
+
+---
+
+## 11. Custom foods (manual entry + label scan)
+
+Lets the user create a food when it isn't in USDA / Open Food Facts, or when the
+found record has incomplete data. Custom foods are stored, reusable, and editable,
+and they're the primary tool for closing micronutrient data gaps the user cares
+about. Built in two parts: (A) manual entry, then (B) a label scanner that pre-fills
+the manual form. Sequencing: this slice comes AFTER Phase 3 (dashboard) and BEFORE
+Phase 4 (goals). Build Part A and prove it before Part B.
+
+### Data approach
+- Extend `Food.source` to a third value: `custom` (alongside `usda`, `off`).
+- Custom foods use the SAME canonical `NutrientProfile` schema and live in the same
+  `Food` + `NutrientProfile` tables as fetched foods — they flow through the existing
+  logging path unchanged.
+- `source_id` is a generated id. If the user reached custom entry after scanning a
+  barcode that OFF didn't have, key the custom food to that barcode instead, so a
+  future scan of the same product resolves locally.
+- **Null discipline carries through:** the user fills in only what the label shows;
+  every unfilled nutrient is stored as `null` (unknown), never `0`.
+
+### Per-serving → per-100g (critical)
+- Nutrition labels report values PER SERVING; internal storage is PER 100 g.
+- The entry form collects: serving size in grams + the label's per-serving values.
+  Convert to per-100g for storage using the existing scale helper (inverted).
+- Internal storage stays per-100g for every food, custom included. Getting this
+  backwards silently corrupts all custom-food math, so it must be unit-tested as a
+  round-trip (enter per-serving + grams → store per-100g → log that serving → the
+  original per-serving numbers come back out).
+
+### Search integration
+- Search checks local custom foods first, so once entered, a custom food appears
+  instantly in future searches.
+- Custom foods are editable after creation; edits re-run the per-100g conversion.
+
+### Part A — manual entry
+- Reachable from the add-food flow, and surfaced when a search returns nothing
+  ("Can't find it? Create a custom food").
+- Form fields: name; optional brand; serving size (g); macro fields; an expandable
+  set of micronutrient fields (label-required micros shown first, full canonical list
+  available). Validate values are non-negative.
+- On save: convert to per-100g, store as `source='custom'` with a generated id, and
+  return the new food straight into the add flow so it can be logged immediately.
+
+### Part B — label scanner (accelerator, built on top of Part A)
+- The scanner NEVER writes a food directly. It only pre-fills the Part A form, which
+  the user reviews and corrects before saving. Part A works on its own regardless.
+- Flow: take/upload a photo of a nutrition label → send the image server-side to a
+  vision model (the Anthropic API) that returns structured JSON of the label's values
+  (serving size + per-serving macros/micros) → pre-fill the Part A form → user
+  confirms/edits → save.
+- Prefer a vision model over raw OCR; nutrition-label OCR is unreliable on small text.
+- Handle partial/unreadable labels gracefully: unread fields stay blank (→ null), and
+  the user can fill them in manually. Confirmation is always required before save.
+
+### Acceptance criteria
+- Part A: create a custom food by typing a label; log it immediately; find it again in
+  search; edit it; and confirm a logged serving shows the exact per-serving numbers
+  entered (per-100g conversion correct, verified by unit test).
+- Part B: photographing a real label pre-fills the form with correct values that can be
+  edited, and saving produces a usable, loggable custom food.
 ```

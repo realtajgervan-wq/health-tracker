@@ -16,6 +16,7 @@ datasource db {
 enum FoodSource {
   usda
   off
+  custom
 }
 
 enum Meal {
