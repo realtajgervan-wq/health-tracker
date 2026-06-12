@@ -1,0 +1,161 @@
+// Health & Nutrition Tracker — data model (SPEC.md §4)
+// All nutrient values are stored per 100 g; convert to serving at display time.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// Connection URLs live outside the schema in Prisma 7:
+// - migrations: prisma.config.ts -> datasource.url (DIRECT_URL, port 5432)
+// - runtime:    src/lib/db.ts -> PrismaPg adapter (DATABASE_URL, pooled 6543)
+datasource db {
+  provider = "postgresql"
+}
+
+enum FoodSource {
+  usda
+  off
+}
+
+enum Meal {
+  breakfast
+  lunch
+  dinner
+  snack
+}
+
+enum BiometricType {
+  weight
+  sleep_h
+  water_ml
+  waist_cm
+  photo
+}
+
+enum Sex {
+  male
+  female
+}
+
+enum ActivityLevel {
+  sedentary
+  light
+  moderate
+  active
+  very_active
+}
+
+enum Units {
+  metric
+  imperial
+}
+
+model Food {
+  id              String           @id @default(cuid())
+  source          FoodSource
+  sourceId        String           @map("source_id") // FDC ID or barcode
+  name            String
+  brand           String?
+  servingOptions  Json             @default("[]") @map("serving_options") // [{ label, grams }]
+  defaultServingG Float            @map("default_serving_g")
+  per100g         NutrientProfile?
+  logEntries      LogEntry[]
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  @@unique([source, sourceId])
+  @@map("foods")
+}
+
+// Canonical per-100g nutrient profile. Field names ARE the canonical nutrient
+// key set — Goal.microTargets and the Phase 1 normalization layer key on them.
+model NutrientProfile {
+  id     String @id @default(cuid())
+  foodId String @unique @map("food_id")
+  food   Food   @relation(fields: [foodId], references: [id], onDelete: Cascade)
+
+  // macros
+  energy_kcal Float
+  protein_g   Float
+  carbs_g     Float
+  fat_g       Float
+  fiber_g     Float?
+  sugar_g     Float?
+  sat_fat_g   Float?
+
+  // micros — nullable: null means "source had no data", distinct from 0
+  vitamin_a_mcg Float?
+  vitamin_c_mg  Float?
+  vitamin_d_mcg Float?
+  vitamin_e_mg  Float?
+  vitamin_k_mcg Float?
+  thiamin_mg    Float?
+  riboflavin_mg Float?
+  niacin_mg     Float?
+  b6_mg         Float?
+  folate_mcg    Float?
+  b12_mcg       Float?
+  calcium_mg    Float?
+  iron_mg       Float?
+  magnesium_mg  Float?
+  phosphorus_mg Float?
+  potassium_mg  Float?
+  sodium_mg     Float?
+  zinc_mg       Float?
+  copper_mg     Float?
+  selenium_mcg  Float?
+  manganese_mg  Float?
+  omega3_g      Float?
+
+  @@map("nutrient_profiles")
+}
+
+model LogEntry {
+  id            String   @id @default(cuid())
+  userId        String   @default("local") @map("user_id")
+  date          DateTime @db.Date
+  meal          Meal
+  foodId        String   @map("food_id")
+  food          Food     @relation(fields: [foodId], references: [id])
+  gramsConsumed Float    @map("grams_consumed")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([userId, date])
+  @@map("log_entries")
+}
+
+model Goal {
+  id            String   @id @default(cuid())
+  userId        String   @unique @default("local") @map("user_id")
+  macroTargets  Json     @map("macro_targets") // { kcal, protein_g, carbs_g, fat_g }
+  microTargets  Json     @map("micro_targets") // { <nutrient_key>: { min, max? } }
+  activePresets Json     @default("[]") @map("active_presets") // [presetId]
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("goals")
+}
+
+model BiometricEntry {
+  id        String        @id @default(cuid())
+  userId    String        @default("local") @map("user_id")
+  date      DateTime      @db.Date
+  type      BiometricType
+  value     Float?
+  photoUrl  String?       @map("photo_url")
+  note      String?
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  @@index([userId, date])
+  @@map("biometric_entries")
+}
+
+model UserProfile {
+  id            String        @id @default("local")
+  age           Int
+  sex           Sex
+  heightCm      Float         @map("height_cm")
+  activityLevel ActivityLevel @map("activity_level")
+  units         Units         @default(metric)
+
+  @@map("user_profiles")
+}
