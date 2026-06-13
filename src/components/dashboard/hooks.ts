@@ -12,8 +12,8 @@ export function useGoal() {
       const body = (await res.json()) as { goal: GoalDTO };
       return body.goal;
     },
-    // Goals only change through Phase 4's editor; until then they're static
-    // per session. Phase 4 mutations must invalidate ["goal"].
+    // Goals change only through the /goals editor, whose mutations invalidate
+    // (or directly set) ["goal"] — otherwise static for the session.
     staleTime: Infinity,
   });
 }

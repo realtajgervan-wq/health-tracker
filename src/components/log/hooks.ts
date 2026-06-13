@@ -9,17 +9,9 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { api } from "@/lib/fetch-json";
 import type { CachedFood, NutrientKey } from "@/lib/food";
 import type { LogEntryDTO, Meal } from "@/lib/log/types";
-
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error ?? `Request failed (${res.status})`);
-  }
-  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
-}
 
 export function useDayLog(date: string) {
   return useQuery({

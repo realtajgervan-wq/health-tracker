@@ -1,8 +1,8 @@
 "use client";
 
-// Phase 3 — daily dashboard (SPEC.md §5): macro rings + micronutrient
-// completeness for any day, live from the log. Goals come from the seeded
-// default Goal row; Phase 4 adds editing.
+// Phase 3/4 — daily dashboard (SPEC.md §5): macro rings + micronutrient
+// completeness for any day, live from the log. Goals are edited on /goals;
+// its mutations invalidate ["goal"], so target changes show up here live.
 
 import Link from "next/link";
 import { useState } from "react";
@@ -30,9 +30,14 @@ export default function DashboardPage() {
       <header className="sticky top-0 z-10 -mx-4 bg-base/95 px-4 pb-3 pt-5 backdrop-blur">
         <div className="mb-3 flex items-baseline justify-between">
           <p className="text-xs uppercase tracking-[0.2em] text-text-faint">Dashboard</p>
-          <Link href={`/log?date=${date}`} className="text-sm text-accent">
-            Log →
-          </Link>
+          <div className="flex items-baseline gap-4">
+            <Link href="/goals" className="text-sm text-text-muted">
+              Goals
+            </Link>
+            <Link href={`/log?date=${date}`} className="text-sm text-accent">
+              Log →
+            </Link>
+          </div>
         </div>
 
         <div className="flex items-center justify-between">
@@ -83,7 +88,11 @@ export default function DashboardPage() {
             <MacroRings totals={totals} targets={goal.data!.macroTargets} />
           </section>
 
-          <MicroPanel score={score} hasEntries={entries.length > 0} />
+          <MicroPanel
+            score={score}
+            hasEntries={entries.length > 0}
+            activePresets={goal.data!.activePresets}
+          />
         </div>
       )}
 

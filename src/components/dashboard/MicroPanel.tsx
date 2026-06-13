@@ -1,14 +1,19 @@
 "use client";
 
 import type { NutrientKey } from "@/lib/food/types";
+import { emphasizedKeys, presetById, presetSurfaces } from "@/lib/goals/presets";
 import type { DayScore, MicroScore } from "@/lib/goals/score";
+import type { PresetId } from "@/lib/goals/types";
 import { fmt, fmtMicro } from "@/components/log/format";
 
 // Micronutrient completeness (§6): slim horizontal bars per tracked micro,
 // gaps surfaced first, unknown ≠ 0%, sodium rendered as a ceiling. The warn
-// color is reserved for over-ceiling / over-guidance only.
+// color is reserved for over-ceiling / over-guidance only. Active presets
+// (§7) re-weight emphasis: emphasized micros sort first in their group and
+// carry an accent dot; the completeness formula itself is unchanged.
 
 const MICRO_DISPLAY: Partial<Record<NutrientKey, [label: string, unit: string]>> = {
+  fiber_g: ["fiber", "g"],
   vitamin_a_mcg: ["vitamin A", "mcg"],
   vitamin_c_mg: ["vitamin C", "mg"],
   vitamin_d_mcg: ["vitamin D", "mcg"],
@@ -37,7 +42,13 @@ function display(key: NutrientKey): [string, string] {
   return MICRO_DISPLAY[key] ?? [key, ""];
 }
 
-function MicroRow({ micro }: { micro: MicroScore }) {
+function MicroRow({
+  micro,
+  emphasized,
+}: {
+  micro: MicroScore;
+  emphasized: boolean;
+}) {
   const [label, unit] = display(micro.key);
   const isCeiling = micro.min === undefined;
   const target = isCeiling ? micro.max : micro.min;
@@ -48,10 +59,13 @@ function MicroRow({ micro }: { micro: MicroScore }) {
     <li>
       <div className="flex items-baseline justify-between gap-2">
         <span
-          className={`text-xs ${
+          className={`flex items-center gap-1.5 text-xs ${
             micro.status === "low" ? "text-text" : "text-text-muted"
           }`}
         >
+          {emphasized && (
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
+          )}
           {label}
           {isCeiling && <span className="text-text-faint"> · ceiling</span>}
           {micro.status === "high" && <span className="text-warn"> · high</span>}
@@ -98,7 +112,15 @@ function MicroRow({ micro }: { micro: MicroScore }) {
   );
 }
 
-function Group({ title, micros }: { title: string; micros: MicroScore[] }) {
+function Group({
+  title,
+  micros,
+  emphasized,
+}: {
+  title: string;
+  micros: MicroScore[];
+  emphasized: NutrientKey[];
+}) {
   if (micros.length === 0) return null;
   return (
     <section>
@@ -107,26 +129,61 @@ function Group({ title, micros }: { title: string; micros: MicroScore[] }) {
       </h3>
       <ul className="space-y-3">
         {micros.map((m) => (
-          <MicroRow key={m.key} micro={m} />
+          <MicroRow key={m.key} micro={m} emphasized={emphasized.includes(m.key)} />
         ))}
       </ul>
     </section>
   );
 }
 
+/** Compact "value / target unit" stat for the preset focus strip. */
+function focusStat(micro: MicroScore | undefined): string | null {
+  if (!micro) return null;
+  const [label, unit] = display(micro.key);
+  const target = micro.min ?? micro.max;
+  return `${label} ${micro.value === null ? "—" : fmtMicro(micro.value)} / ${fmt(
+    target ?? null,
+    1,
+  )} ${unit}`;
+}
+
 export function MicroPanel({
   score,
   hasEntries,
+  activePresets = [],
 }: {
   score: DayScore;
   hasEntries: boolean;
+  activePresets?: PresetId[];
 }) {
+  const emphasized = emphasizedKeys(activePresets);
+  // Emphasized micros first within each group, original order otherwise.
+  const rank = (m: MicroScore) => {
+    const i = emphasized.indexOf(m.key);
+    return i === -1 ? emphasized.length : i;
+  };
+  const byEmphasis = (a: MicroScore, b: MicroScore) => rank(a) - rank(b);
+
   const gaps = score.micros
     .filter((m) => m.status === "low")
-    .sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0));
-  const met = score.micros.filter((m) => m.status === "met" || m.status === "high");
+    .sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0))
+    .sort(byEmphasis);
+  const met = score.micros
+    .filter((m) => m.status === "met" || m.status === "high")
+    .sort(byEmphasis);
   const ceiling = score.micros.filter((m) => m.status === "ok" || m.status === "over");
-  const unknown = score.micros.filter((m) => m.status === "unknown");
+  const unknown = score.micros
+    .filter((m) => m.status === "unknown")
+    .sort(byEmphasis);
+
+  // Debloat surfaces its sodium ceiling + fiber state up top (§7).
+  const debloatStats = activePresets.includes("debloat")
+    ? [
+        focusStat(score.micros.find((m) => m.key === "sodium_mg")),
+        focusStat(score.micros.find((m) => m.key === "fiber_g")),
+      ].filter((s): s is string => s !== null)
+    : [];
+  const surfaceNotes = presetSurfaces(activePresets);
 
   return (
     <div className="rounded-panel border border-edge bg-surface p-5">
@@ -160,11 +217,30 @@ export function MicroPanel({
         )
       )}
 
+      {activePresets.length > 0 && (
+        <div className="mt-3 rounded-control border border-edge bg-surface-raised/40 p-3">
+          <p className="text-[11px] uppercase tracking-[0.15em] text-text-faint">
+            Focus ·{" "}
+            {activePresets.map((id) => presetById(id).name.toLowerCase()).join(" + ")}
+          </p>
+          {debloatStats.length > 0 && (
+            <p className="mt-1.5 text-xs tabular-nums text-text-muted">
+              {debloatStats.join(" · ")}
+            </p>
+          )}
+          {surfaceNotes.map((note) => (
+            <p key={note} className="mt-1 text-[11px] text-text-faint">
+              {note}
+            </p>
+          ))}
+        </div>
+      )}
+
       <div className="mt-5 space-y-6">
-        <Group title="Gaps" micros={gaps} />
-        <Group title="Ceiling" micros={ceiling} />
-        <Group title="Met" micros={met} />
-        <Group title="No data" micros={unknown} />
+        <Group title="Gaps" micros={gaps} emphasized={emphasized} />
+        <Group title="Ceiling" micros={ceiling} emphasized={emphasized} />
+        <Group title="Met" micros={met} emphasized={emphasized} />
+        <Group title="No data" micros={unknown} emphasized={emphasized} />
       </div>
     </div>
   );
