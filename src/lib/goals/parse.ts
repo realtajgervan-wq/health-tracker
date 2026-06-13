@@ -29,6 +29,8 @@ export interface GoalPatch {
   macroTargets?: MacroTargets;
   microOverrides?: MicroTargets;
   activePresets?: PresetId[];
+  /** A positive kg target, or null to clear the goal line. */
+  weightTargetKg?: number | null;
 }
 
 function isPositiveNumber(value: unknown): value is number {
@@ -102,6 +104,16 @@ export function parseGoalPatch(
       if (!presets.includes(id)) presets.push(id);
     }
     patch.activePresets = presets;
+  }
+
+  if (raw.weightTargetKg !== undefined) {
+    if (raw.weightTargetKg === null) {
+      patch.weightTargetKg = null; // clear the goal line
+    } else if (!isPositiveNumber(raw.weightTargetKg)) {
+      return { error: "weightTargetKg must be a positive number or null" };
+    } else {
+      patch.weightTargetKg = raw.weightTargetKg;
+    }
   }
 
   return { patch };

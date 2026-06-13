@@ -65,4 +65,6 @@ export interface GoalDTO {
   /** Sparse user overrides exactly as stored. */
   microOverrides: MicroTargets;
   activePresets: PresetId[];
+  /** Optional weight goal line for the biometrics trend (kg); null if unset. */
+  weightTargetKg: number | null;
 }

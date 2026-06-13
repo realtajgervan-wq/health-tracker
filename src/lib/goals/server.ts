@@ -69,6 +69,7 @@ export async function getOrCreateGoal(): Promise<GoalDTO> {
     microDefaults: defaults,
     microOverrides: overrides,
     activePresets,
+    weightTargetKg: row.weightTargetKg,
   };
 }
 
@@ -86,6 +87,9 @@ export async function updateGoal(patch: GoalPatch): Promise<GoalDTO> {
         microTargets: patch.microOverrides as unknown as Prisma.InputJsonValue,
       }),
       ...(patch.activePresets && { activePresets: patch.activePresets }),
+      ...(patch.weightTargetKg !== undefined && {
+        weightTargetKg: patch.weightTargetKg,
+      }),
     },
   });
 

@@ -31,6 +31,11 @@ enum BiometricType {
   sleep_h
   water_ml
   waist_cm
+  chest_cm
+  hips_cm
+  thigh_cm
+  arm_cm
+  neck_cm
   photo
 }
 
@@ -131,6 +136,7 @@ model Goal {
   macroTargets  Json     @map("macro_targets") // { kcal, protein_g, carbs_g, fat_g }
   microTargets  Json     @map("micro_targets") // { <nutrient_key>: { min, max? } }
   activePresets Json     @default("[]") @map("active_presets") // [presetId]
+  weightTargetKg Float?  @map("weight_target_kg") // optional weight goal line (Phase 5)
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   @@map("goals")

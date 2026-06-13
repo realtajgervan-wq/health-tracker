@@ -53,6 +53,17 @@ describe("parseGoalPatch", () => {
       patch: { activePresets: ["skin"] },
     });
   });
+
+  it("accepts a positive weightTargetKg, null to clear, and rejects bad values", () => {
+    expect(parseGoalPatch({ weightTargetKg: 75 })).toEqual({
+      patch: { weightTargetKg: 75 },
+    });
+    expect(parseGoalPatch({ weightTargetKg: null })).toEqual({
+      patch: { weightTargetKg: null },
+    });
+    expect(parseGoalPatch({ weightTargetKg: 0 })).toHaveProperty("error");
+    expect(parseGoalPatch({ weightTargetKg: -5 })).toHaveProperty("error");
+  });
 });
 
 describe("parseProfileInput", () => {
