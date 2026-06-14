@@ -11,6 +11,7 @@ import { WeightCard } from "@/components/biometrics/WeightCard";
 import { WaterCard } from "@/components/biometrics/WaterCard";
 import { TrendCard } from "@/components/biometrics/TrendCard";
 import { MeasurementsCard } from "@/components/biometrics/MeasurementsCard";
+import { PhotosCard } from "@/components/biometrics/PhotosCard";
 import { RangeSelector } from "@/components/biometrics/RangeSelector";
 import type { RangeId } from "@/components/biometrics/ranges";
 
@@ -39,6 +40,7 @@ export default function BiometricsPage() {
         <WaterCard range={range} date={date} />
         <TrendCard type="sleep_h" range={range} date={date} title="Sleep" />
         <MeasurementsCard range={range} date={date} />
+        <PhotosCard range={range} date={date} />
       </div>
     </main>
   );
