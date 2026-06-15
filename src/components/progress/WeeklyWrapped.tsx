@@ -50,7 +50,7 @@ export function WeeklyWrappedButton() {
             Your week is ready
           </span>
           <span className="block text-xs text-text-muted">
-            {shortDate(from)} – {shortDate(to)} · tap to open your Weekly Wrapped
+            {shortDate(from)} to {shortDate(to)} · tap to open your Weekly Wrapped
           </span>
         </span>
         <span className="text-xl text-accent">→</span>
@@ -115,13 +115,13 @@ function WrappedOverlay({
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-base">
       <div className="flex items-center justify-between px-4 pt-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-text-faint">
+        <p className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
           Weekly Wrapped
         </p>
         <button
           onClick={onClose}
           aria-label="Close"
-          className="grid h-9 w-9 place-items-center rounded-control text-text-muted active:bg-surface"
+          className="grid h-11 w-11 place-items-center rounded-control text-text-muted transition-colors hover:text-text active:bg-surface-raised"
         >
           ✕
         </button>
@@ -143,7 +143,7 @@ function WrappedOverlay({
 
       <div className="flex flex-1 flex-col overflow-y-auto px-6 py-8">
         {isError ? (
-          <p className="m-auto text-center text-sm text-warn">
+          <p className="m-auto text-center text-sm text-alert">
             Couldn&apos;t load your week. Try again in a moment.
           </p>
         ) : isLoading || !agg ? (
@@ -204,13 +204,13 @@ function buildSlides(
     key: "opener",
     body: (
       <div className="m-auto text-center">
-        <p className="text-sm uppercase tracking-[0.2em] text-text-faint">
+        <p className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
           Your week
         </p>
         <p className="mt-2 text-2xl font-medium tracking-tight">
-          {shortDate(agg.range.from)} – {shortDate(agg.range.to)}
+          {shortDate(agg.range.from)} to {shortDate(agg.range.to)}
         </p>
-        <p className="mt-10 text-6xl font-medium tabular-nums text-accent">
+        <p className="mt-10 font-mono text-6xl font-semibold tabular-nums text-accent">
           {agg.loggedDays}
           <span className="text-2xl text-text-faint">/{agg.range.days}</span>
         </p>
@@ -242,10 +242,10 @@ function buildSlides(
       key: "grade",
       body: (
         <div className="m-auto text-center">
-          <p className="text-sm uppercase tracking-[0.2em] text-text-faint">
+          <p className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
             Week grade
           </p>
-          <p className="mt-6 text-7xl font-medium text-accent">{grade.letter}</p>
+          <p className="mt-6 text-7xl font-semibold text-accent">{grade.letter}</p>
           <p className="mt-2 font-mono text-sm tabular-nums text-text-faint">
             {grade.score}/100
           </p>
@@ -323,7 +323,7 @@ function MacroSuggestionCard({
   if (applied) {
     return (
       <div className="mt-5 rounded-panel border border-accent-dim bg-accent-faint p-4">
-        <p className="text-[11px] uppercase tracking-[0.15em] text-accent">
+        <p className="font-mono text-micro uppercase tracking-[0.14em] text-accent">
           Adaptive coaching · {label}
         </p>
         <p className="mt-2 text-sm font-medium text-accent">Applied ✓</p>
@@ -342,11 +342,11 @@ function MacroSuggestionCard({
   if (suggestion.status === "insufficient_data") {
     return (
       <div className="mt-5 rounded-panel border border-edge bg-surface p-4">
-        <p className="text-[11px] uppercase tracking-[0.15em] text-text-faint">
+        <p className="font-mono text-micro uppercase tracking-[0.14em] text-text-faint">
           Adaptive coaching · {label}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
-          Not enough data yet — {suggestion.reason}
+          Not enough data yet: {suggestion.reason}
         </p>
       </div>
     );
@@ -358,13 +358,13 @@ function MacroSuggestionCard({
 
   return (
     <div className="mt-5 rounded-panel border border-accent-dim bg-accent-faint p-4">
-      <p className="text-[11px] uppercase tracking-[0.15em] text-accent">
+      <p className="font-mono text-micro uppercase tracking-[0.14em] text-accent">
         Adaptive coaching · {label}
       </p>
 
       {noChange ? (
         <p className="mt-2 text-sm leading-relaxed text-text">
-          Your current targets already line up with your trend — no change needed
+          Your current targets already line up with your trend. No change needed
           this week. Nicely dialed in.
         </p>
       ) : (
@@ -395,14 +395,14 @@ function MacroSuggestionCard({
 
       {suggestion.proteinFloored && (
         <p className="mt-3 text-xs leading-relaxed text-text-muted">
-          Raised protein to ~{s.protein_g}g — the muscle-building minimum
+          Raised protein to ~{s.protein_g}g, the muscle-building minimum
           (~1.6 g/kg) for your bodyweight.
         </p>
       )}
       {goal.mode === "lean_bulk" && (
         <p className="mt-2 text-xs leading-relaxed text-text-muted">
-          A surplus builds muscle only alongside progressive resistance training —
-          without it, it&apos;s just weight gain.
+          A surplus builds muscle only alongside progressive resistance training.
+          Without it, it&apos;s just weight gain.
         </p>
       )}
       {suggestion.rateWarning && (
@@ -412,7 +412,7 @@ function MacroSuggestionCard({
       )}
       {(suggestion.flooredByBmr || suggestion.flooredByHardFloor) && (
         <p className="mt-2 text-xs leading-relaxed text-text-muted">
-          Held at a safe floor of {fmt(suggestion.floor)} kcal — we won&apos;t
+          Held at a safe floor of {fmt(suggestion.floor)} kcal. We won&apos;t
           suggest going lower.
         </p>
       )}
@@ -420,7 +420,7 @@ function MacroSuggestionCard({
       {!noChange &&
         (dismissed ? (
           <p className="mt-4 text-center text-xs text-text-faint">
-            No problem — your targets are unchanged.
+            No problem, your targets are unchanged.
           </p>
         ) : (
           <div className="mt-4 flex gap-2">
@@ -445,13 +445,13 @@ function MacroSuggestionCard({
           </div>
         ))}
       {updateGoal.isError && (
-        <p className="mt-2 text-center text-xs text-warn">
-          Couldn&apos;t apply — try again.
+        <p className="mt-2 text-center text-xs text-alert">
+          Couldn&apos;t apply. Try again.
         </p>
       )}
 
       <p className="mt-3 text-[10px] leading-relaxed text-text-faint">
-        General guidance to support your chosen goal — not medical advice.
+        General guidance to support your chosen goal, not medical advice.
       </p>
     </div>
   );
@@ -460,7 +460,9 @@ function MacroSuggestionCard({
 function SlideHeading({ kicker, title }: { kicker: string; title: string }) {
   return (
     <div>
-      <p className="text-sm uppercase tracking-[0.2em] text-text-faint">{kicker}</p>
+      <p className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
+        {kicker}
+      </p>
       <h3 className="mt-1 text-2xl font-medium tracking-tight">{title}</h3>
     </div>
   );
@@ -475,7 +477,7 @@ function WinsSlide({
 }) {
   const wins: string[] = [];
   if (agg.currentStreak > 0) {
-    wins.push(`${agg.currentStreak}-day logging streak — and counting`);
+    wins.push(`${agg.currentStreak}-day logging streak, and counting`);
   }
   if (agg.daysHitProtein > 0) {
     wins.push(`Hit your protein target on ${agg.daysHitProtein} of ${agg.loggedDays} days`);
@@ -492,7 +494,7 @@ function WinsSlide({
   if (weightWin) wins.push(weightWin);
 
   if (wins.length === 0) {
-    wins.push("You showed up and logged your week — that's the foundation.");
+    wins.push("You showed up and logged your week. That's the foundation.");
   }
 
   return (
@@ -536,7 +538,7 @@ function PhotosSlide({ photos }: { photos: PhotoDTO[] }) {
       <SlideHeading kicker="This week" title="Your photos" />
       {photos.length === 0 ? (
         <p className="mt-8 text-center text-sm text-text-faint">
-          No progress photos this week — snap one anytime from the Body tab.
+          No progress photos this week. Snap one anytime from the Body tab.
         </p>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-3">
@@ -589,7 +591,7 @@ function NumbersSlide({ agg }: { agg: WeekAggregate }) {
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-baseline justify-between py-3">
             <dt className="text-sm text-text-muted">{label}</dt>
-            <dd className="text-lg font-medium tabular-nums">{value}</dd>
+            <dd className="font-mono text-lg font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

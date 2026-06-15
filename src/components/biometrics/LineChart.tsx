@@ -90,7 +90,7 @@ export function LineChart({
               x={W - PAD.r}
               y={goalY - 4}
               textAnchor="end"
-              className="fill-accent-dim tabular-nums"
+              className="fill-accent-dim font-mono tabular-nums"
               fontSize="9"
             >
               goal {fmt(goal!, decimals)}
@@ -106,11 +106,11 @@ export function LineChart({
           strokeWidth="1.5"
           strokeLinejoin="round"
           strokeLinecap="round"
-          style={{ filter: "drop-shadow(0 0 4px rgba(46, 230, 255, 0.35))" }}
+          style={{ filter: "drop-shadow(0 0 4px rgba(45, 230, 214, 0.35))" }}
         />
         <circle cx={x(points.length - 1)} cy={y(last.value)} r="3" fill="var(--color-accent)" />
 
-        <text x={PAD.l} y={H - 6} className="fill-text-faint" fontSize="9">
+        <text x={PAD.l} y={H - 6} className="fill-text-faint font-mono" fontSize="9">
           {shortDate(points[0].date)}
         </text>
         {points.length > 1 && (
@@ -118,7 +118,7 @@ export function LineChart({
             x={W - PAD.r}
             y={H - 6}
             textAnchor="end"
-            className="fill-text-faint"
+            className="fill-text-faint font-mono"
             fontSize="9"
           >
             {shortDate(last.date)}

@@ -5,10 +5,10 @@
 // selector, all reading the shared aggregation layer. The Weekly Wrapped recap
 // opens from here too (its natural home).
 
-import Link from "next/link";
 import { useState } from "react";
 import { fmt } from "@/components/log/format";
 import { kgToLb } from "@/lib/weight";
+import { PageHeader, DashboardLink } from "@/components/ui/PageHeader";
 import { LineChart } from "@/components/biometrics/LineChart";
 import { RangeSelector } from "@/components/biometrics/RangeSelector";
 import { rangeWindow, type RangeId } from "@/components/biometrics/ranges";
@@ -34,25 +34,17 @@ export default function ProgressPage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16">
-      <header className="sticky top-0 z-10 -mx-4 bg-base/95 px-4 pb-3 pt-5 backdrop-blur">
-        <div className="mb-3 flex items-baseline justify-between">
-          <p className="text-xs uppercase tracking-[0.2em] text-text-faint">
-            Progress
-          </p>
-          <Link href="/" className="text-sm text-accent">
-            Dashboard →
-          </Link>
-        </div>
+      <PageHeader label="Progress" right={<DashboardLink />}>
         <div className="flex justify-end">
           <RangeSelector value={range} onChange={setRange} />
         </div>
-      </header>
+      </PageHeader>
 
       <div className="mt-4 space-y-4">
         <WeeklyWrappedButton />
 
         {isError ? (
-          <p className="mt-8 text-center text-sm text-warn">
+          <p className="mt-8 text-center text-sm text-alert">
             Couldn&apos;t load progress. Check the connection and try again.
           </p>
         ) : isLoading || !agg ? (
@@ -115,11 +107,13 @@ function ChartCard({
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
       <header className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+        <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
           {title}
         </h2>
         {caption && (
-          <span className="text-xs tabular-nums text-text-muted">{caption}</span>
+          <span className="font-mono text-xs tabular-nums text-text-muted">
+            {caption}
+          </span>
         )}
       </header>
       <LineChart points={points} goal={goal} unit={unit} decimals={decimals} />
