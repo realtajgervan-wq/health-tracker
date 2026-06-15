@@ -400,3 +400,109 @@ Goal: fewer breakouts.
   provably within RDA→UL (extend the preset-safety tests to cover them).
 - Toggling any preset updates the dashboard emphasis and the debloat focus strip live,
   consistent with Phase 4.
+
+## 13. Weekly Wrapped + adaptive macro coaching
+
+A weekly "Wrapped"-style recap that pulls the whole app together — wins, progress
+photos, and weight/sleep/macro/micro trends — leads with what went well, then offers
+a few constructive nudges, including (Part B) MacroFactor-style adaptive macro
+suggestions based on the week's weight trend vs the user's goal. Also becomes the home
+for the ongoing progress graphs.
+
+This REPLACES the idea of in-the-moment "implications" popups: the per-nutrient
+over/under color flags stay as quiet dashboard markers, and all the educational /
+improvement feedback is batched into this calmer, more motivating weekly recap.
+
+Build in two parts: Part A (aggregation + progress graphs + the recap, NO adaptive
+coaching) first; Part B (the adaptive macro algorithm) second, on its own, with tests.
+Builds on §12 (targets / ratio / ULs) and Phase 5 (biometrics, photos).
+
+### Shared: weekly aggregation layer (pure lib, tested)
+For a given date range, compute from EXISTING logged data (no new storage):
+- Per-day: macro totals + % of goal; micro completeness %; which nutrients ran
+  under-min or over-UL (this is the "background note" the circle flags feed).
+- Weight: a SMOOTHED trend (moving average or linear regression — never raw
+  first/last points) + net change over the range.
+- Averages: sleep, water; logging adherence (days logged ÷ days).
+- Streaks & counts: days hitting protein/calorie goal, consecutive logged days.
+- K:Na ratio average; days over the sodium ceiling.
+Pure functions over fetched data, unit-tested. Feeds both the progress graphs and the
+Wrapped so the math lives in one place.
+
+### Part A — Progress area + Weekly Wrapped
+**Progress graphs (folds in the earlier "progress tab" idea):** a Progress area with
+over-time line charts — weight (smoothed), sleep, macro completion %, micro
+completeness % — with a range selector. Reuse the existing dependency-free SVG LineChart.
+
+**Weekly Wrapped recap:** a card/slide sequence (Spotify-Wrapped style) for the past
+7 days, openable anytime, with a gentle "your week is ready" entry point at the week
+boundary. Sections, in order:
+1. **Opener** — "Your week, [range]" + one headline stat (e.g., logged X/7 days).
+2. **Wins first** — streaks, goals hit, best completeness day, weight progress toward
+   goal. ALWAYS lead here.
+3. **Progress photos** — the week's photos together; optional side-by-side vs the
+   prior week.
+4. **The numbers** — weight trend, avg sleep, water, macro %, micro completeness %,
+   K:Na ratio.
+5. **Improve** — 1–3 constructive nudges, wins-first framing (e.g., "your sodium ran
+   about 2× your potassium — a few more potassium-rich foods would balance it").
+   Never guilt; phrase as "try", never "you failed".
+6. **Optional week grade** — a simple, encouraging composite (logging consistency +
+   goals hit + completeness). Absorbs the earlier "overall score" idea. Motivating by
+   design — no harsh/punitive feel.
+
+### Part B — Adaptive macro coaching (the brain of "Improve")
+MacroFactor-style suggestions to adjust macros based on weight trend vs goal.
+
+**New concept — goal mode + target rate** (small Goal addition):
+- `mode` ∈ { cut, maintain, lean_bulk }.
+- `targetRate` — e.g., %/week (cut) or lb/week (lean_bulk). Sensible defaults
+  (cut ~0.5%/wk; lean_bulk ~0.25–0.3 lb/wk).
+
+**Algorithm — estimate expenditure, then suggest:**
+1. Over a trailing window (≥1–2 weeks): average daily calories logged + smoothed
+   weight change.
+2. Estimate TDEE ≈ avg daily intake − (energy of weight change ÷ days)
+   (~3,500 kcal/lb, ~7,700 kcal/kg).
+3. New calorie target = estimated TDEE + the surplus/deficit implied by the goal rate.
+4. Distribute: keep the protein target, apply the calorie change to carbs/fat.
+5. Present as a SUGGESTION: "Based on your trend + [goal], consider [new targets].
+   Apply / Not now." NEVER auto-apply.
+
+**Anti-noise / trustworthiness (make-or-break):**
+- Use the SMOOTHED weight trend, never raw endpoints — daily weight bounces from
+  water/sodium/food volume and would whipsaw the targets.
+- Require enough data first: ≥1 full week of weights AND minimum logging adherence
+  (e.g., ≥5 logged days); otherwise show "not enough data yet" rather than guessing.
+- Cap each adjustment (e.g., ≤ ±200–250 kcal or ±10% per week) to prevent whipsaw.
+
+**Safety guardrails (required):**
+- Never suggest a calorie target below the user's estimated BMR (Mifflin–St Jeor),
+  and never below a hard sane floor.
+- Clamp goal rate to healthy ranges (loss ≤ ~1%/wk; lean-bulk ≤ ~0.5 lb/wk); warn if
+  the user requests something more aggressive.
+- Suggestions only — the user approves before any target changes.
+- General guidance, not medical/clinical advice.
+
+### Wellbeing & framing guardrails (whole feature)
+- Lead with wins; frame every improvement as a gentle "try", never a failure.
+- No streak-shaming or pressure that could drive obsessive logging; a missed day is fine.
+- The week grade (if used) is encouraging by design — never punitive.
+- Adaptive suggestions support the user's chosen, sustainable goal; the floors/caps
+  above keep the feature from enabling aggressive restriction.
+- Nothing here is medical advice.
+
+### Data model additions
+- `Goal`: add `mode` (cut | maintain | lean_bulk) and `targetRate`. Default maintain.
+  Editable on /goals.
+- No other schema changes — everything else is computed from existing logs /
+  biometrics / photos.
+
+### Acceptance criteria
+- **Part A:** the Progress area renders over-time charts from the aggregation layer;
+  the Weekly Wrapped shows wins, the week's photos, the numbers, and constructive
+  nudges for the last 7 days; the aggregation layer is unit-tested.
+- **Part B:** with a goal mode + rate set and ≥1 week of data, the recap surfaces a
+  sound, smoothed adaptive macro suggestion within the safety floors/caps that I can
+  apply or decline; with insufficient data it clearly says so; the algorithm and its
+  guardrails are unit-tested.

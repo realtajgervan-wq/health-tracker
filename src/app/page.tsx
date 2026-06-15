@@ -14,6 +14,7 @@ import { useGoal } from "@/components/dashboard/hooks";
 import { MacroRings } from "@/components/dashboard/MacroRings";
 import { MicroPanel } from "@/components/dashboard/MicroPanel";
 import { WeighInPrompt } from "@/components/dashboard/WeighInPrompt";
+import { WeeklyWrappedButton } from "@/components/progress/WeeklyWrapped";
 
 export default function DashboardPage() {
   const [date, setDate] = useState(todayLocal);
@@ -32,6 +33,9 @@ export default function DashboardPage() {
         <div className="mb-3 flex items-baseline justify-between">
           <p className="text-xs uppercase tracking-[0.2em] text-text-faint">Dashboard</p>
           <div className="flex items-baseline gap-4">
+            <Link href="/progress" className="text-sm text-text-muted">
+              Progress
+            </Link>
             <Link href="/biometrics" className="text-sm text-text-muted">
               Body
             </Link>
@@ -85,6 +89,7 @@ export default function DashboardPage() {
         <p className="mt-8 text-center text-sm text-text-faint">Loading…</p>
       ) : (
         <div className="mt-4 space-y-4">
+          <WeeklyWrappedButton />
           <WeighInPrompt date={date} />
 
           <section className="rounded-panel border border-edge bg-surface p-5">
