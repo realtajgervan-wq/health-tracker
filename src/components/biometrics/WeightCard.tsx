@@ -28,11 +28,11 @@ export function WeightCard({ range, date }: { range: RangeId; date: string }) {
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
       <header className="mb-3">
-        <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+        <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
           Weight
         </h2>
         <p className="mt-1 flex items-baseline gap-2">
-          <span className="text-4xl font-medium tabular-nums text-accent">
+          <span className="font-mono text-4xl font-semibold tabular-nums text-accent">
             {latest ? fmt(latest.value, 1) : "—"}
           </span>
           <span className="text-sm text-text-faint">lb</span>
@@ -48,7 +48,7 @@ export function WeightCard({ range, date }: { range: RangeId; date: string }) {
       </header>
 
       {series.isError ? (
-        <p className="py-8 text-center text-sm text-warn">Couldn&apos;t load.</p>
+        <p className="py-8 text-center text-sm text-alert">Couldn&apos;t load.</p>
       ) : (
         <LineChart points={points} goal={targetLb} unit="lb" decimals={1} />
       )}

@@ -34,9 +34,9 @@ export function WaterCard({ range, date }: { range: RangeId; date: string }) {
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
       <header className="mb-3">
-        <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">Water</h2>
+        <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">Water</h2>
         <p className="mt-1 flex items-baseline gap-2">
-          <span className="text-2xl font-medium tabular-nums">{fmt(total)}</span>
+          <span className="font-mono text-2xl font-semibold tabular-nums">{fmt(total)}</span>
           <span className="text-sm text-text-faint">ml today</span>
         </p>
       </header>
@@ -80,7 +80,7 @@ export function WaterCard({ range, date }: { range: RangeId; date: string }) {
       </div>
 
       {series.isError ? (
-        <p className="py-8 text-center text-sm text-warn">Couldn&apos;t load.</p>
+        <p className="py-8 text-center text-sm text-alert">Couldn&apos;t load.</p>
       ) : (
         <LineChart points={points} unit="ml" decimals={0} />
       )}

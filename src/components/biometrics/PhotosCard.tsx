@@ -53,7 +53,7 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
       <header className="mb-3 flex items-center justify-between">
-        <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+        <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
           Progress photos
         </h2>
         {photos.length >= 2 && (
@@ -78,12 +78,12 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
         <p className="mb-3 text-xs text-text-muted">
           {picked.length < 2
             ? `Pick ${2 - picked.length} more photo${2 - picked.length === 1 ? "" : "s"} to compare`
-            : "Two selected — tap Compare result below"}
+            : "Two selected. View the comparison below."}
         </p>
       )}
 
       {timeline.isError ? (
-        <p className="py-8 text-center text-sm text-warn">
+        <p className="py-8 text-center text-sm text-alert">
           Couldn&apos;t load photos.
         </p>
       ) : photos.length === 0 ? (
@@ -122,7 +122,7 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
           {upload.isPending ? "Uploading…" : "Add photo"}
         </button>
         {upload.isError && (
-          <p className="mt-2 text-center text-xs text-warn">
+          <p className="mt-2 text-center text-xs text-alert">
             {(upload.error as Error)?.message ?? "Upload failed."}
           </p>
         )}
@@ -194,11 +194,10 @@ function PhotoTile({
 function FallbackTile({ date }: { date: string }) {
   return (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-center">
-      <span className="text-base text-text-faint">🖼️</span>
-      <span className="text-[10px] leading-tight text-text-muted">
+      <span className="text-[10px] uppercase tracking-[0.12em] text-text-muted">
         Preview unavailable
       </span>
-      <span className="text-[10px] tabular-nums text-text-faint">
+      <span className="font-mono text-[10px] tabular-nums text-text-faint">
         {dayLabel(date)}
       </span>
     </span>
@@ -228,7 +227,6 @@ function Lightbox({ photo, onClose }: { photo: PhotoDTO; onClose: () => void }) 
       <div className="my-4 flex min-h-0 flex-1 items-center justify-center">
         {broken ? (
           <div className="flex flex-col items-center gap-2 text-center">
-            <span className="text-4xl">🖼️</span>
             <p className="text-sm text-text-muted">
               This image can&apos;t be previewed in your browser
               <br />
@@ -249,7 +247,7 @@ function Lightbox({ photo, onClose }: { photo: PhotoDTO; onClose: () => void }) 
 
       <div className="flex items-center justify-end gap-3">
         {del.isError && (
-          <span className="mr-auto text-xs text-warn">Delete failed.</span>
+          <span className="mr-auto text-xs text-alert">Delete failed.</span>
         )}
         {confirming ? (
           <>
@@ -262,7 +260,7 @@ function Lightbox({ photo, onClose }: { photo: PhotoDTO; onClose: () => void }) 
             <button
               onClick={remove}
               disabled={del.isPending}
-              className="rounded-control bg-warn/15 px-4 py-2 text-sm font-medium text-warn disabled:opacity-40"
+              className="rounded-control bg-alert/15 px-4 py-2 text-sm font-medium text-alert disabled:opacity-40"
             >
               {del.isPending ? "Deleting…" : "Delete photo"}
             </button>
@@ -295,7 +293,7 @@ function CompareOverlay({
   return (
     <Overlay onClose={onClose}>
       <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-[0.2em] text-text-faint">
+        <span className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
           Compare
         </span>
         <button onClick={onClose} aria-label="Close" className="text-2xl leading-none text-text-muted">

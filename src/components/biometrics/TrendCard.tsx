@@ -35,11 +35,11 @@ export function TrendCard({
     <section className="rounded-panel border border-edge bg-surface p-5">
       <header className="mb-3 flex items-start justify-between">
         <div>
-          <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+          <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
             {title}
           </h2>
           <p className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-medium tabular-nums">
+            <span className="font-mono text-2xl font-semibold tabular-nums">
               {latest ? fmt(latest.value, meta.decimals) : "—"}
             </span>
             <span className="text-sm text-text-faint">{meta.unit}</span>
@@ -57,7 +57,7 @@ export function TrendCard({
       </header>
 
       {series.isError ? (
-        <p className="py-8 text-center text-sm text-warn">Couldn&apos;t load.</p>
+        <p className="py-8 text-center text-sm text-alert">Couldn&apos;t load.</p>
       ) : (
         <LineChart points={points} unit={meta.unit} decimals={meta.decimals} />
       )}
