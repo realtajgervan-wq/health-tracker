@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -16,6 +16,15 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Health Tracker",
   description: "Macros, micronutrients, biometrics, and health goals",
+  // Safari uses apple-touch-icon for Add to Home Screen; Next injects the tag.
+  icons: {
+    apple: "/icons/apple-icon-180.png",
+  },
+};
+
+export const viewport: Viewport = {
+  // Matches --bg so the mobile status bar blends into the instrument panel.
+  themeColor: "#0C0F12",
 };
 
 export default function RootLayout({
