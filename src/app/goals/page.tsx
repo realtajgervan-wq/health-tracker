@@ -11,6 +11,7 @@ import { useGoal } from "@/components/dashboard/hooks";
 import { useProfile } from "@/components/goals/hooks";
 import { ProfileCard } from "@/components/goals/ProfileCard";
 import { MacroCard } from "@/components/goals/MacroCard";
+import { GoalModeCard } from "@/components/goals/GoalModeCard";
 import { PresetCards } from "@/components/goals/PresetCards";
 import { MicroTargetList } from "@/components/goals/MicroTargetList";
 
@@ -46,6 +47,11 @@ export default function GoalsPage() {
             targets={goal.data.macroTargets}
             profile={profile.data.profile}
             latestWeightKg={profile.data.latestWeightKg}
+          />
+          <GoalModeCard
+            key={`${goal.data.mode}:${goal.data.targetRate}`}
+            mode={goal.data.mode}
+            targetRate={goal.data.targetRate}
           />
           <PresetCards active={goal.data.activePresets} />
           <MicroTargetList

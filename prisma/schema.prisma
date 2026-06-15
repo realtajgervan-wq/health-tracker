@@ -137,9 +137,17 @@ model Goal {
   microTargets  Json     @map("micro_targets") // { <nutrient_key>: { min, max? } }
   activePresets Json     @default("[]") @map("active_presets") // [presetId]
   weightTargetKg Float?  @map("weight_target_kg") // optional weight goal line (Phase 5)
+  mode          GoalMode @default(maintain) // adaptive-coaching goal mode (Phase 6 §13B)
+  targetRate    Float?   @map("target_rate") // cut: %/wk of bodyweight; lean_bulk: lb/wk; null/maintain: n/a
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   @@map("goals")
+}
+
+enum GoalMode {
+  cut
+  maintain
+  lean_bulk
 }
 
 model BiometricEntry {

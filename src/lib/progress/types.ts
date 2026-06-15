@@ -87,6 +87,9 @@ export interface WeekAggregate {
   // Averages
   sleepAvg: number | null;
   waterAvg: number | null;
+  /** Mean energy (kcal) across logged days with calorie data; null when none.
+   *  Feeds the Part B adaptive-coaching TDEE estimate. */
+  avgDailyKcal: number | null;
 
   // Wins
   currentStreak: number; // consecutive logged days ending at `to`

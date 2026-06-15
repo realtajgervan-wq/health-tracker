@@ -364,6 +364,10 @@ describe("aggregateWeek", () => {
     expect(agg.waterAvg).toBeCloseTo(2500);
   });
 
+  it("averages daily calories over logged days (feeds Part B coaching)", () => {
+    expect(agg.avgDailyKcal).toBeCloseTo((2000 + 1900 + 2050) / 3);
+  });
+
   it("smooths weight and trends it downward", () => {
     expect(agg.weight.smoothed).toHaveLength(3);
     expect(agg.weight.netChange).toBeLessThan(0);

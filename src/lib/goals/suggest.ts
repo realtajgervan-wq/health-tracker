@@ -17,6 +17,30 @@ export const ACTIVITY_FACTORS: Record<ActivityLevel, number> = {
 const PROTEIN_G_PER_KG = 1.6;
 const FAT_KCAL_SHARE = 0.3;
 
+/**
+ * Evidence-based protein band for training goals (cut / lean_bulk): ~1.6 g/kg is
+ * the muscle-preservation/building minimum, ~2.2 g/kg the practical upper end.
+ */
+export const PROTEIN_FLOOR_G_PER_KG = 1.6;
+export const PROTEIN_CAP_G_PER_KG = 2.2;
+
+/**
+ * Floor a protein target up to the evidence-based minimum (~1.6 g/kg) for the
+ * given bodyweight, NEVER lowering a higher (explicit) value — the 2.2 g/kg cap
+ * only bounds the derived floor, it must not reduce protein the user set higher.
+ * Used both at goal derivation (floor the default) and in the adaptive coach
+ * (keep an evidence-based protein), so the rule lives in one place.
+ */
+export function evidenceBasedProtein(
+  weightKg: number,
+  currentProteinG: number,
+): number {
+  const floor = Math.round(
+    Math.min(PROTEIN_FLOOR_G_PER_KG, PROTEIN_CAP_G_PER_KG) * weightKg,
+  );
+  return Math.max(currentProteinG, floor);
+}
+
 export function mifflinStJeor(input: {
   sex: Sex;
   age: number;

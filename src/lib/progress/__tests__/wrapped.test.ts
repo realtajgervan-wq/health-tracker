@@ -33,6 +33,7 @@ function agg(over: Partial<WeekAggregate>): WeekAggregate {
     microCompletenessSeries: [],
     sleepAvg: 8,
     waterAvg: 2500,
+    avgDailyKcal: 2000,
     currentStreak: 7,
     longestStreak: 7,
     daysHitProtein: 7,

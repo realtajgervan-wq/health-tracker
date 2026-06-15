@@ -1,11 +1,13 @@
 // Server-side helpers for the /api/goals and /api/profile route handlers.
 
 import { prisma } from "@/lib/db";
+import { latestWeightKg } from "@/lib/biometrics/server";
 import type { NutrientKey } from "@/lib/food/types";
 import type { Prisma } from "@/generated/prisma/client";
 import { DEFAULT_MACRO_TARGETS, DEFAULT_MICRO_TARGETS } from "./defaults";
 import type { GoalPatch } from "./parse";
 import { resolveMicroTargets } from "./resolve";
+import { evidenceBasedProtein } from "./suggest";
 import {
   isPresetId,
   type GoalDTO,
@@ -34,7 +36,7 @@ function sameTargets(a: MicroTargets, b: MicroTargets): boolean {
  * violation on user_id.
  */
 export async function getOrCreateGoal(): Promise<GoalDTO> {
-  const [row, profile] = await Promise.all([
+  const [row, profile, weightKg] = await Promise.all([
     prisma.goal.upsert({
       where: { userId: USER_ID },
       update: {},
@@ -45,6 +47,7 @@ export async function getOrCreateGoal(): Promise<GoalDTO> {
       },
     }),
     prisma.userProfile.findUnique({ where: { id: USER_ID } }),
+    latestWeightKg(),
   ]);
 
   let overrides = row.microTargets as unknown as MicroTargets;
@@ -63,13 +66,29 @@ export async function getOrCreateGoal(): Promise<GoalDTO> {
     activePresets,
   });
 
+  // Floor the protein target up to the evidence-based minimum for training modes
+  // (cut / lean_bulk), so protein is right before the first adaptive suggestion
+  // fires. Floors the default; a higher explicit value always wins. Needs a
+  // logged bodyweight; left as-is until one exists.
+  const macroTargets = row.macroTargets as unknown as MacroTargets;
+  const trainingMode = row.mode === "cut" || row.mode === "lean_bulk";
+  const resolvedMacros =
+    trainingMode && weightKg !== null
+      ? {
+          ...macroTargets,
+          protein_g: evidenceBasedProtein(weightKg, macroTargets.protein_g),
+        }
+      : macroTargets;
+
   return {
-    macroTargets: row.macroTargets as unknown as MacroTargets,
+    macroTargets: resolvedMacros,
     microTargets: effective,
     microDefaults: defaults,
     microOverrides: overrides,
     activePresets,
     weightTargetKg: row.weightTargetKg,
+    mode: row.mode,
+    targetRate: row.targetRate,
   };
 }
 
@@ -90,6 +109,8 @@ export async function updateGoal(patch: GoalPatch): Promise<GoalDTO> {
       ...(patch.weightTargetKg !== undefined && {
         weightTargetKg: patch.weightTargetKg,
       }),
+      ...(patch.mode !== undefined && { mode: patch.mode }),
+      ...(patch.targetRate !== undefined && { targetRate: patch.targetRate }),
     },
   });
 

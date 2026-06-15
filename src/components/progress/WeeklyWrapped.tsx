@@ -14,8 +14,11 @@ import { fmt } from "@/components/log/format";
 import { kgToLb } from "@/lib/weight";
 import type { PhotoDTO } from "@/lib/biometrics/photo-types";
 import { useGoal } from "@/components/dashboard/hooks";
+import { useProfile, useUpdateGoal } from "@/components/goals/hooks";
 import { useProgress } from "./hooks";
 import { buildNudges, weekGrade } from "@/lib/progress/wrapped";
+import { suggestMacroAdjustment, type MacroSuggestion } from "@/lib/progress/coach";
+import type { GoalDTO, MacroTargets } from "@/lib/goals/types";
 import type { WeekAggregate } from "@/lib/progress/types";
 
 function weekWindow() {
@@ -68,6 +71,7 @@ function WrappedOverlay({
 }) {
   const { agg, isLoading, isError } = useProgress(from, to);
   const goal = useGoal();
+  const profile = useProfile();
   const photos = useQuery({
     queryKey: ["photos", from, to],
     queryFn: () =>
@@ -79,8 +83,32 @@ function WrappedOverlay({
 
   const [i, setI] = useState(0);
 
+  // Part B: an adaptive macro suggestion for the active coaching goal. Computed
+  // for cut / lean_bulk only — maintain is the unobtrusive default and just
+  // shows the regular nudges. The coach itself returns "not enough data yet"
+  // until there's a real week of weigh-ins + logging.
+  const suggestion: MacroSuggestion | null =
+    agg && goal.data && goal.data.mode !== "maintain"
+      ? suggestMacroAdjustment({
+          mode: goal.data.mode,
+          targetRate: goal.data.targetRate,
+          current: goal.data.macroTargets,
+          smoothedWeight: agg.weight.smoothed,
+          weighInCount: agg.weight.raw.length,
+          avgDailyKcal: agg.avgDailyKcal,
+          loggedDays: agg.loggedDays,
+          profile: profile.data?.profile
+            ? {
+                age: profile.data.profile.age,
+                sex: profile.data.profile.sex,
+                heightCm: profile.data.profile.heightCm,
+              }
+            : null,
+        })
+      : null;
+
   const slides = agg
-    ? buildSlides(agg, photos.data ?? [], goal.data?.weightTargetKg ?? null)
+    ? buildSlides(agg, photos.data ?? [], goal.data ?? null, suggestion)
     : [];
   const clamped = Math.min(i, Math.max(0, slides.length - 1));
 
@@ -165,9 +193,11 @@ interface Slide {
 function buildSlides(
   agg: WeekAggregate,
   photos: PhotoDTO[],
-  weightTargetKg: number | null,
+  goal: GoalDTO | null,
+  suggestion: MacroSuggestion | null,
 ): Slide[] {
   const slides: Slide[] = [];
+  const weightTargetKg = goal?.weightTargetKg ?? null;
 
   // 1. Opener
   slides.push({
@@ -198,25 +228,11 @@ function buildSlides(
   // 4. The numbers
   slides.push({ key: "numbers", body: <NumbersSlide agg={agg} /> });
 
-  // 5. Improve
+  // 5. Improve — nudges, plus the Part B adaptive macro suggestion when a
+  //    coaching goal is set.
   slides.push({
     key: "improve",
-    body: (
-      <div className="m-auto w-full">
-        <SlideHeading kicker="A few ideas" title="To build on" />
-        <ul className="mt-6 space-y-4">
-          {buildNudges(agg).map((n, idx) => (
-            <li
-              key={idx}
-              className="rounded-panel border border-edge bg-surface p-4 text-sm leading-relaxed text-text"
-            >
-              <span className="mr-2 text-accent">try</span>
-              {n}
-            </li>
-          ))}
-        </ul>
-      </div>
-    ),
+    body: <ImproveSlide agg={agg} goal={goal} suggestion={suggestion} />,
   });
 
   // 6. Optional encouraging grade
@@ -242,6 +258,203 @@ function buildSlides(
   }
 
   return slides;
+}
+
+function ImproveSlide({
+  agg,
+  goal,
+  suggestion,
+}: {
+  agg: WeekAggregate;
+  goal: GoalDTO | null;
+  suggestion: MacroSuggestion | null;
+}) {
+  return (
+    <div className="m-auto w-full">
+      <SlideHeading kicker="A few ideas" title="To build on" />
+
+      {goal && goal.mode !== "maintain" && (
+        <MacroSuggestionCard goal={goal} suggestion={suggestion} />
+      )}
+
+      <ul className="mt-6 space-y-4">
+        {buildNudges(agg).map((n, idx) => (
+          <li
+            key={idx}
+            className="rounded-panel border border-edge bg-surface p-4 text-sm leading-relaxed text-text"
+          >
+            <span className="mr-2 text-accent">try</span>
+            {n}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const MODE_LABEL: Record<string, string> = {
+  cut: "cut",
+  maintain: "maintenance",
+  lean_bulk: "lean bulk",
+};
+
+/**
+ * The adaptive macro suggestion (SPEC §13 Part B). A suggestion ONLY: nothing
+ * changes until the user taps Apply. Shows "not enough data yet" until the coach
+ * has a real week of weigh-ins + logging, and surfaces any rate/floor warnings.
+ */
+function MacroSuggestionCard({
+  goal,
+  suggestion,
+}: {
+  goal: GoalDTO;
+  suggestion: MacroSuggestion | null;
+}) {
+  const updateGoal = useUpdateGoal();
+  const [dismissed, setDismissed] = useState(false);
+  // The exact targets we applied — drives the explicit confirmation and survives
+  // the suggestion recomputing to "no change" once the goal cache updates.
+  const [applied, setApplied] = useState<MacroTargets | null>(null);
+
+  if (!suggestion) return null;
+
+  const label = MODE_LABEL[goal.mode] ?? goal.mode;
+
+  if (applied) {
+    return (
+      <div className="mt-5 rounded-panel border border-accent-dim bg-accent-faint p-4">
+        <p className="text-[11px] uppercase tracking-[0.15em] text-accent">
+          Adaptive coaching · {label}
+        </p>
+        <p className="mt-2 text-sm font-medium text-accent">Applied ✓</p>
+        <p className="mt-1 text-sm leading-relaxed text-text">
+          Updated to{" "}
+          <span className="font-medium tabular-nums">{fmt(applied.kcal)} kcal</span>{" "}
+          <span className="tabular-nums text-text-muted">
+            ({applied.protein_g}p · {applied.carbs_g}c · {applied.fat_g}f)
+          </span>
+          .
+        </p>
+      </div>
+    );
+  }
+
+  if (suggestion.status === "insufficient_data") {
+    return (
+      <div className="mt-5 rounded-panel border border-edge bg-surface p-4">
+        <p className="text-[11px] uppercase tracking-[0.15em] text-text-faint">
+          Adaptive coaching · {label}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-text-muted">
+          Not enough data yet — {suggestion.reason}
+        </p>
+      </div>
+    );
+  }
+
+  const s = suggestion.suggested;
+  const noChange = suggestion.deltaKcal === 0;
+  const delta = suggestion.deltaKcal;
+
+  return (
+    <div className="mt-5 rounded-panel border border-accent-dim bg-accent-faint p-4">
+      <p className="text-[11px] uppercase tracking-[0.15em] text-accent">
+        Adaptive coaching · {label}
+      </p>
+
+      {noChange ? (
+        <p className="mt-2 text-sm leading-relaxed text-text">
+          Your current targets already line up with your trend — no change needed
+          this week. Nicely dialed in.
+        </p>
+      ) : (
+        <>
+          <p className="mt-2 text-sm leading-relaxed text-text">
+            Based on your weight trend, your expenditure looks like about{" "}
+            <span className="font-medium tabular-nums">
+              {fmt(suggestion.estimatedTdee)}
+            </span>{" "}
+            kcal/day. For your {label} goal, consider:
+          </p>
+          <p className="mt-3 text-base font-medium tabular-nums text-text">
+            {fmt(s.kcal)} kcal{" "}
+            <span className="text-sm font-normal text-text-muted">
+              ({delta > 0 ? "+" : ""}
+              {fmt(delta)})
+            </span>
+          </p>
+          <p className="mt-1 text-xs tabular-nums text-text-muted">
+            {s.protein_g}p · {s.carbs_g}c · {s.fat_g}f
+            <span className="text-text-faint">
+              {" "}
+              · {suggestion.proteinFloored ? "protein raised" : "protein kept"}
+            </span>
+          </p>
+        </>
+      )}
+
+      {suggestion.proteinFloored && (
+        <p className="mt-3 text-xs leading-relaxed text-text-muted">
+          Raised protein to ~{s.protein_g}g — the muscle-building minimum
+          (~1.6 g/kg) for your bodyweight.
+        </p>
+      )}
+      {goal.mode === "lean_bulk" && (
+        <p className="mt-2 text-xs leading-relaxed text-text-muted">
+          A surplus builds muscle only alongside progressive resistance training —
+          without it, it&apos;s just weight gain.
+        </p>
+      )}
+      {suggestion.rateWarning && (
+        <p className="mt-3 rounded-control border border-warn/40 bg-warn/5 p-2 text-xs leading-relaxed text-warn">
+          {suggestion.rateWarning}
+        </p>
+      )}
+      {(suggestion.flooredByBmr || suggestion.flooredByHardFloor) && (
+        <p className="mt-2 text-xs leading-relaxed text-text-muted">
+          Held at a safe floor of {fmt(suggestion.floor)} kcal — we won&apos;t
+          suggest going lower.
+        </p>
+      )}
+
+      {!noChange &&
+        (dismissed ? (
+          <p className="mt-4 text-center text-xs text-text-faint">
+            No problem — your targets are unchanged.
+          </p>
+        ) : (
+          <div className="mt-4 flex gap-2">
+            <button
+              onClick={() => setDismissed(true)}
+              className="h-10 flex-1 rounded-control border border-edge text-sm text-text-muted active:bg-surface"
+            >
+              Not now
+            </button>
+            <button
+              onClick={() =>
+                updateGoal.mutate(
+                  { macroTargets: s },
+                  { onSuccess: () => setApplied(s) },
+                )
+              }
+              disabled={updateGoal.isPending}
+              className="h-10 flex-1 rounded-control bg-accent text-sm font-medium text-base disabled:opacity-50"
+            >
+              {updateGoal.isPending ? "Applying…" : "Apply"}
+            </button>
+          </div>
+        ))}
+      {updateGoal.isError && (
+        <p className="mt-2 text-center text-xs text-warn">
+          Couldn&apos;t apply — try again.
+        </p>
+      )}
+
+      <p className="mt-3 text-[10px] leading-relaxed text-text-faint">
+        General guidance to support your chosen goal — not medical advice.
+      </p>
+    </div>
+  );
 }
 
 function SlideHeading({ kicker, title }: { kicker: string; title: string }) {

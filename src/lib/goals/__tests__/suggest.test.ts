@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_FACTORS, mifflinStJeor, suggestMacros } from "../suggest";
+import {
+  ACTIVITY_FACTORS,
+  evidenceBasedProtein,
+  mifflinStJeor,
+  suggestMacros,
+} from "../suggest";
 
 describe("mifflinStJeor", () => {
   it("matches hand-computed values for both sexes", () => {
@@ -54,5 +59,20 @@ describe("suggestMacros", () => {
       200,
     );
     expect(s.carbs_g).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("evidenceBasedProtein", () => {
+  it("floors a below-minimum target up to ~1.6 g/kg", () => {
+    expect(evidenceBasedProtein(80, 100)).toBe(128); // round(1.6 × 80)
+  });
+
+  it("never lowers a higher (explicit) value — even above 2.2 g/kg", () => {
+    expect(evidenceBasedProtein(80, 160)).toBe(160); // 2.0 g/kg, kept
+    expect(evidenceBasedProtein(80, 200)).toBe(200); // 2.5 g/kg override, kept
+  });
+
+  it("leaves a value exactly at the floor unchanged", () => {
+    expect(evidenceBasedProtein(80, 128)).toBe(128);
   });
 });

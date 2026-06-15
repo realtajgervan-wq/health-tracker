@@ -7,6 +7,7 @@ import { TRACKED_MICRO_KEYS } from "./rda";
 import {
   isPresetId,
   type ActivityLevel,
+  type GoalMode,
   type MacroTargets,
   type MicroTarget,
   type MicroTargets,
@@ -15,6 +16,12 @@ import {
   type Sex,
   type UnitsPref,
 } from "./types";
+
+const GOAL_MODES: GoalMode[] = ["cut", "maintain", "lean_bulk"];
+
+/** Outer sanity ceiling for targetRate (%bodyweight/week). The healthy-range
+ *  clamp + warning lives in the coach; this only bounces clearly-bad input. */
+const MAX_TARGET_RATE_PCT = 5;
 
 /** Keys a user override may target: every RDA-tracked micro plus fiber
  *  (which the debloat preset gives a target). */
@@ -31,6 +38,11 @@ export interface GoalPatch {
   activePresets?: PresetId[];
   /** A positive kg target, or null to clear the goal line. */
   weightTargetKg?: number | null;
+  /** Adaptive-coaching goal mode (§13 Part B). */
+  mode?: GoalMode;
+  /** Target rate (cut %/wk, lean_bulk lb/wk); null to clear. The algorithm
+   *  clamps it to a healthy range + warns — the API only checks it's positive. */
+  targetRate?: number | null;
 }
 
 function isPositiveNumber(value: unknown): value is number {
@@ -113,6 +125,25 @@ export function parseGoalPatch(
       return { error: "weightTargetKg must be a positive number or null" };
     } else {
       patch.weightTargetKg = raw.weightTargetKg;
+    }
+  }
+
+  if (raw.mode !== undefined) {
+    if (!GOAL_MODES.includes(raw.mode as GoalMode)) {
+      return { error: "mode must be 'cut', 'maintain', or 'lean_bulk'" };
+    }
+    patch.mode = raw.mode as GoalMode;
+  }
+
+  if (raw.targetRate !== undefined) {
+    if (raw.targetRate === null) {
+      patch.targetRate = null; // clear the rate
+    } else if (!isPositiveNumber(raw.targetRate)) {
+      return { error: "targetRate must be a positive number or null" };
+    } else if (raw.targetRate > MAX_TARGET_RATE_PCT) {
+      return { error: `targetRate must be ${MAX_TARGET_RATE_PCT}%/week or less` };
+    } else {
+      patch.targetRate = raw.targetRate;
     }
   }
 

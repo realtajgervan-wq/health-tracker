@@ -268,6 +268,14 @@ export function aggregateWeek(input: AggregateInput): WeekAggregate {
     a.date < b.date ? -1 : 1,
   );
 
+  const kcalDays = nutrition
+    .map((d) => d.totals.energy_kcal)
+    .filter((v): v is number => v !== null);
+  const avgDailyKcal =
+    kcalDays.length === 0
+      ? null
+      : kcalDays.reduce((s, v) => s + v, 0) / kcalDays.length;
+
   return {
     range: { from, to, days: totalDays },
     loggedDays: nutrition.length,
@@ -282,6 +290,7 @@ export function aggregateWeek(input: AggregateInput): WeekAggregate {
 
     sleepAvg: average(input.sleep),
     waterAvg: average(input.water),
+    avgDailyKcal,
 
     currentStreak: currentStreak(loggedDates, to),
     longestStreak: longestStreak(loggedDates),

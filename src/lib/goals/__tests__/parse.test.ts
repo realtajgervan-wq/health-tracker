@@ -64,6 +64,27 @@ describe("parseGoalPatch", () => {
     expect(parseGoalPatch({ weightTargetKg: 0 })).toHaveProperty("error");
     expect(parseGoalPatch({ weightTargetKg: -5 })).toHaveProperty("error");
   });
+
+  it("accepts a valid goal mode and rejects unknown ones", () => {
+    expect(parseGoalPatch({ mode: "cut" })).toEqual({ patch: { mode: "cut" } });
+    expect(parseGoalPatch({ mode: "lean_bulk" })).toEqual({
+      patch: { mode: "lean_bulk" },
+    });
+    expect(parseGoalPatch({ mode: "bulk" })).toHaveProperty("error");
+  });
+
+  it("accepts a positive targetRate, null to clear, and rejects bad values", () => {
+    expect(parseGoalPatch({ targetRate: 0.5 })).toEqual({
+      patch: { targetRate: 0.5 },
+    });
+    expect(parseGoalPatch({ targetRate: null })).toEqual({
+      patch: { targetRate: null },
+    });
+    expect(parseGoalPatch({ targetRate: 0 })).toHaveProperty("error");
+    expect(parseGoalPatch({ targetRate: -1 })).toHaveProperty("error");
+    expect(parseGoalPatch({ targetRate: 6 })).toHaveProperty("error"); // > 5%/wk
+    expect(parseGoalPatch({ targetRate: 5 })).toEqual({ patch: { targetRate: 5 } });
+  });
 });
 
 describe("parseProfileInput", () => {

@@ -12,6 +12,8 @@ export interface MacroTargets {
 
 // String unions mirroring the prisma enums, safe to import client-side.
 export type Sex = "male" | "female";
+/** Adaptive-coaching goal mode (§13 Part B). */
+export type GoalMode = "cut" | "maintain" | "lean_bulk";
 export type ActivityLevel =
   | "sedentary"
   | "light"
@@ -111,4 +113,9 @@ export interface GoalDTO {
   activePresets: PresetId[];
   /** Optional weight goal line for the biometrics trend (kg); null if unset. */
   weightTargetKg: number | null;
+  /** Adaptive-coaching goal mode (§13 Part B). Default "maintain". */
+  mode: GoalMode;
+  /** Target rate of change: cut → %/week of bodyweight; lean_bulk → lb/week;
+   *  null/maintain → not applicable. */
+  targetRate: number | null;
 }
