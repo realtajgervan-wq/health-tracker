@@ -1,12 +1,13 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { addDays, DAY_RE, dayLabel, todayLocal } from "@/lib/date";
+import { DAY_RE, todayLocal } from "@/lib/date";
 import { scaleProfile, sumProfiles } from "@/lib/food/scale";
 import { MEALS, type Meal } from "@/lib/log/types";
 import { useDayLog } from "@/components/log/hooks";
+import { PageHeader, DashboardLink } from "@/components/ui/PageHeader";
+import { DayNav } from "@/components/ui/DayNav";
 import { TotalsBar } from "@/components/log/TotalsBar";
 import { MealSection } from "@/components/log/MealSection";
 import { AddFoodOverlay } from "@/components/log/AddFoodOverlay";
@@ -54,51 +55,15 @@ function LogView() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 pb-24">
-      <header className="sticky top-0 z-10 -mx-4 bg-base/95 px-4 pb-3 pt-5 backdrop-blur">
-        <div className="mb-3 flex items-baseline justify-between">
-          <p className="text-xs uppercase tracking-[0.2em] text-text-faint">Log</p>
-          <Link href="/" className="text-sm text-accent">
-            ← Dashboard
-          </Link>
+      <PageHeader label="Log" right={<DashboardLink />}>
+        <DayNav date={date} onChange={setDate} />
+        <div className="mt-3">
+          <TotalsBar totals={totals} />
         </div>
-
-        <div className="mb-4 flex items-center justify-between">
-          <button
-            onClick={() => setDate((d) => addDays(d, -1))}
-            aria-label="Previous day"
-            className="grid h-10 w-10 place-items-center rounded-control border border-edge text-text-muted active:bg-surface"
-          >
-            ‹
-          </button>
-          <label className="relative text-center">
-            <span className="block text-lg font-medium tracking-tight">
-              {dayLabel(date)}
-            </span>
-            <span className="block font-mono text-xs text-text-faint tabular-nums">
-              {date}
-            </span>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => e.target.value && setDate(e.target.value)}
-              aria-label="Pick date"
-              className="absolute inset-0 cursor-pointer opacity-0"
-            />
-          </label>
-          <button
-            onClick={() => setDate((d) => addDays(d, 1))}
-            aria-label="Next day"
-            className="grid h-10 w-10 place-items-center rounded-control border border-edge text-text-muted active:bg-surface"
-          >
-            ›
-          </button>
-        </div>
-
-        <TotalsBar totals={totals} />
-      </header>
+      </PageHeader>
 
       {isError ? (
-        <p className="mt-8 text-center text-sm text-warn">
+        <p className="mt-8 text-center text-sm text-alert">
           Couldn&apos;t load this day. Check the connection and try again.
         </p>
       ) : (

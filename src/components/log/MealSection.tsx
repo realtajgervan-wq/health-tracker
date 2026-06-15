@@ -40,7 +40,7 @@ export function MealSection({
 
         {entries.length === 0 && !loading && (
           <p className="border-b border-edge px-4 py-3 text-sm text-text-faint">
-            Nothing logged
+            Nothing logged yet
           </p>
         )}
 

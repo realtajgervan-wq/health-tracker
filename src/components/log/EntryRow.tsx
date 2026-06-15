@@ -72,7 +72,7 @@ export function EntryRow({ entry, date }: { entry: LogEntryDTO; date: string }) 
           <button
             onClick={() => remove.mutate(entry.id)}
             disabled={busy}
-            className="rounded-control px-3 py-2 text-sm text-warn disabled:opacity-50"
+            className="rounded-control px-3 py-2 text-sm text-alert disabled:opacity-50"
           >
             Delete
           </button>

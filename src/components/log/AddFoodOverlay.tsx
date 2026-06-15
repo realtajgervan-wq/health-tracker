@@ -46,12 +46,12 @@ export function AddFoodOverlay({
         <button
           onClick={back}
           aria-label="Back"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-control border border-edge text-text-muted active:bg-surface"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-edge text-text-muted transition-colors hover:text-text active:bg-surface-raised"
         >
           ‹
         </button>
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-[0.2em] text-text-faint">
+          <p className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
             Add to {meal}
           </p>
           <p className="truncate text-sm text-text-muted">{title}</p>
@@ -113,8 +113,8 @@ function SearchStep({
           <p className="px-1 py-3 text-sm text-text-faint">Searching…</p>
         )}
         {result.isError && (
-          <p className="px-1 py-3 text-sm text-warn">
-            Search failed — try again in a moment.
+          <p className="px-1 py-3 text-sm text-alert">
+            Search failed. Try again in a moment.
           </p>
         )}
         {result.data?.length === 0 && (
@@ -295,14 +295,14 @@ function ServingStep({
 
       <div className="sticky bottom-0 -mx-4 bg-base/95 px-4 pb-6 pt-3 backdrop-blur">
         {add.isError && (
-          <p className="mb-2 text-center text-xs text-warn">
-            Couldn&apos;t add — try again.
+          <p className="mb-2 text-center text-xs text-alert">
+            Couldn&apos;t add. Try again.
           </p>
         )}
         <button
           onClick={submit}
           disabled={!gramsValid || add.isPending}
-          className="glow-accent w-full rounded-control bg-accent-faint py-3.5 text-sm font-medium capitalize text-accent disabled:opacity-50"
+          className="glow-accent w-full rounded-control bg-accent py-3.5 text-sm font-medium capitalize text-base transition-[transform,background-color] hover:bg-accent-press active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
         >
           {add.isPending ? "Adding…" : `Add to ${meal}`}
         </button>

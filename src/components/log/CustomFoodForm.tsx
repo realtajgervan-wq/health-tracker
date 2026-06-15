@@ -201,8 +201,8 @@ export function CustomFoodForm({
 
       <div className="sticky bottom-0 -mx-4 bg-base/95 px-4 pb-6 pt-3 backdrop-blur">
         {save.isError && (
-          <p className="mb-2 text-center text-xs text-warn">
-            Couldn&apos;t save — try again.
+          <p className="mb-2 text-center text-xs text-alert">
+            Couldn&apos;t save. Try again.
           </p>
         )}
         {!macrosFilled && (
@@ -214,7 +214,7 @@ export function CustomFoodForm({
         <button
           onClick={submit}
           disabled={!canSave || save.isPending}
-          className="glow-accent w-full rounded-control bg-accent-faint py-3.5 text-sm font-medium text-accent disabled:opacity-50"
+          className="glow-accent w-full rounded-control bg-accent py-3.5 text-sm font-medium text-base transition-[transform,background-color] hover:bg-accent-press active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
         >
           {save.isPending
             ? "Saving…"
