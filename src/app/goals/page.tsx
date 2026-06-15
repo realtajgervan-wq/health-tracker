@@ -5,10 +5,10 @@
 // per-nutrient micro overrides. Every save invalidates ["goal"], so the
 // dashboard reflects changes live.
 
-import Link from "next/link";
 import { emphasizedKeys } from "@/lib/goals/presets";
 import { useGoal } from "@/components/dashboard/hooks";
 import { useProfile } from "@/components/goals/hooks";
+import { PageHeader, DashboardLink } from "@/components/ui/PageHeader";
 import { ProfileCard } from "@/components/goals/ProfileCard";
 import { MacroCard } from "@/components/goals/MacroCard";
 import { GoalModeCard } from "@/components/goals/GoalModeCard";
@@ -21,19 +21,10 @@ export default function GoalsPage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16">
-      <header className="sticky top-0 z-10 -mx-4 bg-base/95 px-4 pb-3 pt-5 backdrop-blur">
-        <div className="flex items-baseline justify-between">
-          <p className="text-xs uppercase tracking-[0.2em] text-text-faint">
-            Goals
-          </p>
-          <Link href="/" className="text-sm text-accent">
-            Dashboard →
-          </Link>
-        </div>
-      </header>
+      <PageHeader label="Goals" right={<DashboardLink />} />
 
       {goal.isError || profile.isError ? (
-        <p className="mt-8 text-center text-sm text-warn">
+        <p className="mt-8 text-center text-sm text-alert">
           Couldn&apos;t load your goals. Check the connection and try again.
         </p>
       ) : !goal.data || !profile.data ? (

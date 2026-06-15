@@ -126,7 +126,7 @@ export function MicroTargetList({
 
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
-      <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+      <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
         Micronutrient targets
       </h2>
       <p className="mt-1.5 text-xs text-text-faint">
@@ -137,7 +137,7 @@ export function MicroTargetList({
             nutrients
           </>
         )}
-        . Edit a value to override it — your overrides stick even when presets
+        . Edit a value to override it; your overrides stick even when presets
         change.
       </p>
 
@@ -166,7 +166,7 @@ export function MicroTargetList({
       </ul>
 
       {updateGoal.isError && (
-        <p className="mt-3 text-xs text-warn">{updateGoal.error.message}</p>
+        <p className="mt-3 text-xs text-alert">{updateGoal.error.message}</p>
       )}
     </section>
   );

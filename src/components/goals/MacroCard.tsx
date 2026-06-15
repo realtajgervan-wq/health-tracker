@@ -89,7 +89,7 @@ export function MacroCard({
 
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
-      <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+      <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
         Macro targets
       </h2>
 
@@ -149,11 +149,11 @@ export function MacroCard({
             </div>
             {suggestion && (
               <div className="mt-3 border-t border-edge pt-3">
-                <p className="text-xs tabular-nums text-text">
+                <p className="font-mono text-xs tabular-nums text-text">
                   {fmt(suggestion.kcal)} kcal · {suggestion.protein_g}p ·{" "}
                   {suggestion.carbs_g}c · {suggestion.fat_g}f
                 </p>
-                <p className="mt-1 text-[11px] tabular-nums text-text-faint">
+                <p className="mt-1 font-mono text-[11px] tabular-nums text-text-faint">
                   Mifflin-St Jeor BMR {fmt(suggestion.bmr)} ×{" "}
                   {profile.activityLevel.replace("_", " ")} activity ≈ maintenance
                 </p>
@@ -170,12 +170,12 @@ export function MacroCard({
       </div>
 
       {updateGoal.isError && (
-        <p className="mt-3 text-xs text-warn">{updateGoal.error.message}</p>
+        <p className="mt-3 text-xs text-alert">{updateGoal.error.message}</p>
       )}
       <button
         onClick={submit}
         disabled={!valid || !dirty || updateGoal.isPending}
-        className="mt-4 w-full rounded-control bg-accent-faint py-3 text-sm font-medium text-accent disabled:opacity-50"
+        className="mt-4 w-full rounded-control bg-accent-faint py-3 text-sm font-medium text-accent transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
       >
         {updateGoal.isPending
           ? "Saving…"

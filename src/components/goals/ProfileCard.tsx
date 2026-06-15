@@ -13,11 +13,11 @@ import { useSaveProfile } from "./hooks";
 // stored in cm regardless of the display units; imperial users edit ft + in.
 
 const ACTIVITY_OPTIONS: Array<[ActivityLevel, string]> = [
-  ["sedentary", "Sedentary — desk day, little exercise"],
-  ["light", "Light — exercise 1–3 days/week"],
-  ["moderate", "Moderate — exercise 3–5 days/week"],
-  ["active", "Active — exercise 6–7 days/week"],
-  ["very_active", "Very active — hard training or physical job"],
+  ["sedentary", "Sedentary: desk day, little exercise"],
+  ["light", "Light: exercise 1-3 days/week"],
+  ["moderate", "Moderate: exercise 3-5 days/week"],
+  ["active", "Active: exercise 6-7 days/week"],
+  ["very_active", "Very active: hard training or physical job"],
 ];
 
 const CM_PER_IN = 2.54;
@@ -119,7 +119,7 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
 
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
-      <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+      <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
         Profile
       </h2>
       <p className="mt-1.5 text-xs text-text-faint">
@@ -239,12 +239,12 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
       </div>
 
       {save.isError && (
-        <p className="mt-3 text-xs text-warn">{save.error.message}</p>
+        <p className="mt-3 text-xs text-alert">{save.error.message}</p>
       )}
       <button
         onClick={submit}
         disabled={!valid || save.isPending}
-        className="mt-4 w-full rounded-control bg-accent-faint py-3 text-sm font-medium text-accent disabled:opacity-50"
+        className="mt-4 w-full rounded-control bg-accent-faint py-3 text-sm font-medium text-accent transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
       >
         {save.isPending
           ? "Saving…"

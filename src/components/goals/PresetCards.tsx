@@ -20,7 +20,7 @@ export function PresetCards({ active }: { active: PresetId[] }) {
 
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
-      <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+      <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
         Goal presets
       </h2>
       <p className="mt-1.5 text-xs text-text-faint">
@@ -66,7 +66,7 @@ export function PresetCards({ active }: { active: PresetId[] }) {
       </div>
 
       {updateGoal.isError && (
-        <p className="mt-3 text-xs text-warn">{updateGoal.error.message}</p>
+        <p className="mt-3 text-xs text-alert">{updateGoal.error.message}</p>
       )}
     </section>
   );
