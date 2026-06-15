@@ -7,11 +7,13 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
-import { addDays, dayLabel, todayLocal } from "@/lib/date";
+import { todayLocal } from "@/lib/date";
 import { scaleProfile, sumProfiles } from "@/lib/food/scale";
 import { scoreDay } from "@/lib/goals/score";
 import { useDayLog } from "@/components/log/hooks";
 import { useGoal } from "@/components/dashboard/hooks";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { DayNav } from "@/components/ui/DayNav";
 import { CalorieGauge } from "@/components/dashboard/HeroGauge";
 import { MacroGauges } from "@/components/dashboard/MacroRings";
 import { MicroPanel } from "@/components/dashboard/MicroPanel";
@@ -37,11 +39,9 @@ export default function DashboardPage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28">
-      <header className="sticky top-0 z-10 -mx-4 border-b border-edge bg-base/90 px-4 pb-3 pt-5 backdrop-blur">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="font-mono text-label uppercase tracking-[0.22em] text-text-faint">
-            Dashboard
-          </p>
+      <PageHeader
+        label="Dashboard"
+        right={
           <nav className="flex items-center gap-4 text-sm">
             {NAV.map((item) => (
               <Link
@@ -56,40 +56,10 @@ export default function DashboardPage() {
               Log →
             </Link>
           </nav>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => setDate((d) => addDays(d, -1))}
-            aria-label="Previous day"
-            className="grid h-11 w-11 place-items-center rounded-control border border-edge text-text-muted transition-colors active:bg-surface-raised"
-          >
-            ‹
-          </button>
-          <label className="relative text-center">
-            <span className="block text-h2 font-medium tracking-tight">
-              {dayLabel(date)}
-            </span>
-            <span className="block font-mono text-micro tabular-nums text-text-faint">
-              {date}
-            </span>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => e.target.value && setDate(e.target.value)}
-              aria-label="Pick date"
-              className="absolute inset-0 cursor-pointer opacity-0"
-            />
-          </label>
-          <button
-            onClick={() => setDate((d) => addDays(d, 1))}
-            aria-label="Next day"
-            className="grid h-11 w-11 place-items-center rounded-control border border-edge text-text-muted transition-colors active:bg-surface-raised"
-          >
-            ›
-          </button>
-        </div>
-      </header>
+        }
+      >
+        <DayNav date={date} onChange={setDate} />
+      </PageHeader>
 
       {day.isError || goal.isError ? (
         <p className="mt-8 text-center text-sm text-alert">
