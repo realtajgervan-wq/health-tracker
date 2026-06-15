@@ -77,12 +77,10 @@
     0 0 24px -6px --alpha(var(--color-accent) / 45%);
 }
 
-/* The signature gauge's fill arc animates on load + tweens on change. The
- * reduced-motion block below snaps it to final state instantly. */
+/* The gauge's fill length is driven per-frame by the count-up hook; only the
+ * color steps (cyan → warn → alert) transition here. */
 @utility gauge-fill {
-  transition:
-    stroke-dasharray var(--dur-readout) var(--ease-out),
-    stroke var(--dur-micro) ease-out;
+  transition: stroke var(--dur-micro) ease-out;
 }
 
 /* Instrument "boot" reveal: fade + slight rise, played once per view. Use the

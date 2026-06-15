@@ -12,6 +12,7 @@ import { computeRatio, evaluateSoftCeiling } from "@/lib/goals/derived";
 import type { DayScore, MicroScore } from "@/lib/goals/score";
 import type { PresetId } from "@/lib/goals/types";
 import { fmt, fmtMicro } from "@/components/log/format";
+import { useCountUp } from "@/components/ui/useCountUp";
 
 // Micronutrient completeness (§6): slim horizontal bars per tracked micro,
 // gaps surfaced first, unknown ≠ 0%, sodium rendered as a ceiling. The warn
@@ -76,11 +77,11 @@ function MicroRow({
           {label}
           {isCeiling && <span className="text-text-faint"> · ceiling</span>}
           {micro.status === "high" && <span className="text-warn"> · high</span>}
-          {over && <span className="text-warn"> · over</span>}
+          {over && <span className="text-alert"> · over</span>}
         </span>
         <span
-          className={`text-xs tabular-nums ${
-            over ? "text-warn" : micro.status === "low" ? "text-text" : "text-text-muted"
+          className={`font-mono text-xs tabular-nums ${
+            over ? "text-alert" : micro.status === "low" ? "text-text" : "text-text-muted"
           }`}
         >
           {micro.value === null ? (
@@ -106,7 +107,7 @@ function MicroRow({
           <div
             className={`h-full rounded-full transition-[width] duration-300 ease-out ${
               over
-                ? "bg-warn"
+                ? "bg-alert"
                 : micro.status === "low"
                   ? "bg-accent"
                   : "bg-accent-dim"
@@ -167,6 +168,7 @@ export function MicroPanel({
   hasEntries: boolean;
   activePresets?: PresetId[];
 }) {
+  const completenessPct = Math.round(useCountUp(Math.round(score.completeness * 100)));
   const emphasized = emphasizedKeys(activePresets);
   // Emphasized micros first within each group, original order otherwise.
   const rank = (m: MicroScore) => {
@@ -208,31 +210,32 @@ export function MicroPanel({
   return (
     <div className="rounded-panel border border-edge bg-surface p-5">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+        <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
           Micronutrients
         </h2>
-        <p className="text-xs tabular-nums text-text-muted">
+        <p className="font-mono text-micro tabular-nums text-text-muted">
           {score.metCount} of {score.trackedCount} met
         </p>
       </div>
 
-      <p className="mt-2 text-3xl font-medium tabular-nums text-accent">
-        {Math.round(score.completeness * 100)}
-        <span className="text-base text-text-muted">%</span>
-        <span className="ml-2 text-sm font-normal text-text-muted">
-          profile completeness
+      <p className="mt-2 flex items-baseline gap-2">
+        <span className="font-mono text-readout font-semibold tabular-nums text-accent">
+          {completenessPct}
+          <span className="text-h2 text-text-muted">%</span>
         </span>
+        <span className="text-body text-text-muted">profile complete</span>
       </p>
 
       {!hasEntries ? (
         <p className="mt-1 text-xs text-text-faint">
-          Nothing logged this day — completeness starts at 0.
+          Nothing logged this day. Completeness starts at 0.
         </p>
       ) : (
         score.coverage < 0.6 && (
           <p className="mt-1 text-xs text-text-faint">
-            Low micro data coverage ({Math.round(score.coverage * 100)}% of tracked
-            micros have data) — the score may understate, not reflect intake.
+            Low micro data coverage: only {Math.round(score.coverage * 100)}% of
+            tracked micros have data, so the score may understate intake rather than
+            reflect it.
           </p>
         )
       )}
@@ -257,7 +260,9 @@ export function MicroPanel({
                 <span className="text-sm tabular-nums text-text-faint">unknown</span>
               ) : (
                 <span
-                  className={`text-sm tabular-nums ${r.met ? "text-accent" : "text-text"}`}
+                  className={`font-mono text-sm tabular-nums ${
+                    r.met ? "text-good" : "text-text"
+                  }`}
                 >
                   {fmt(r.ratio, 2)}
                   {r.met ? " ✓" : " ✗"}

@@ -22,7 +22,7 @@ export function WeighInPrompt({ date }: { date: string }) {
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-xs uppercase tracking-[0.2em] text-text-faint">
+        <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
           Weigh-in
         </h2>
         <span className="text-xs text-text-faint">not logged today</span>
