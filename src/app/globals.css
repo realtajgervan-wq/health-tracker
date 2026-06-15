@@ -1,34 +1,60 @@
 @import "tailwindcss";
 
 /*
- * Design tokens — SPEC.md §8 (futuristic / minimal)
- * Near-black base, one cool accent (electric cyan), generous negative space.
- * Use `tabular-nums` on any element showing nutrient values.
+ * Design tokens — DESIGN.md polish pass (dark instrument panel, Whoop/Oura grade).
+ * Refines the Phase 0 tokens (SPEC §8): cooler charcoal base (not pure black),
+ * a single cyan-TEAL accent used as an instrument glow, restrained semantics.
+ * Token NAMES are preserved from Phase 0 so existing utilities keep working;
+ * only the VALUES are retuned and a few semantic tokens are added.
+ *
+ * Numbers that change use the mono face with tabular figures so readouts never
+ * shift width (see :where(.font-mono) below).
  */
 
 @theme {
-  /* base surfaces — deep charcoal, near-black */
-  --color-base: #07090c;
-  --color-surface: #0d1117;
-  --color-surface-raised: #131922;
-  --color-edge: #1d2530; /* hairline borders only — avoid heavy strokes */
+  /* surfaces — cool charcoal, never pure #000; separated by lightness + hairline */
+  --color-base: #0c0f12; /* app background */
+  --color-surface: #14181c; /* cards / panels */
+  --color-surface-raised: #1c2127; /* raised / hover / pressed */
+  --color-edge: #2a313a; /* hairlines, dividers, gauge ticks */
 
-  /* text */
-  --color-text: #e8ecf1;
-  --color-text-muted: #8a94a6;
-  --color-text-faint: #4d5666;
+  /* text — off-white, never pure white */
+  --color-text: #e6eaee;
+  --color-text-muted: #889099; /* secondary text, labels, units */
+  --color-text-faint: #5e6873; /* tertiary: dates, scale marks */
 
-  /* accent — electric cyan, the ONLY hue in the system */
-  --color-accent: #2ee6ff;
-  --color-accent-dim: #189cb3;
-  --color-accent-faint: #0e3a44; /* track/background for filled bars & rings */
+  /* accent — electric cyan-TEAL, a glow not a paint job. The ONLY primary hue. */
+  --color-accent: #2de6d6;
+  --color-accent-press: #14c9bb; /* pressed / deep accent */
+  --color-accent-dim: #1aa99d; /* secondary fills (met-but-not-gap) */
+  --color-accent-faint: #103a36; /* gauge/bar tracks */
 
-  /* semantic (reserve for over-ceiling warnings, e.g. sodium) */
-  --color-warn: #ffb454;
+  /* restrained semantics — only where they carry real meaning, desaturated to
+   * sit on charcoal */
+  --color-warn: #f0b65a; /* approaching a limit */
+  --color-alert: #f2766e; /* over a ceiling / out of range */
+  --color-good: #34d9a0; /* a "passed" state distinct from cyan (e.g. K:Na) */
 
-  /* radii — soft but instrument-like */
-  --radius-panel: 1rem;
-  --radius-control: 0.625rem;
+  /* type scale — mobile-first; the readout is the design's voice */
+  --text-readout-xl: 2.75rem; /* 44 — the hero number */
+  --text-readout-xl--line-height: 1;
+  --text-readout: 1.75rem; /* 28 */
+  --text-readout--line-height: 1.05;
+  --text-h1: 1.375rem; /* 22 */
+  --text-h2: 1.125rem; /* 18 */
+  --text-body: 0.9375rem; /* 15 */
+  --text-label: 0.75rem; /* 12 — uppercase, tracked */
+  --text-micro: 0.6875rem; /* 11 */
+
+  /* radius — cards 12, controls 8; full-round reserved for gauges/avatars/FAB */
+  --radius-panel: 0.75rem;
+  --radius-control: 0.5rem;
+
+  /* motion — purposeful, played once; all gated by prefers-reduced-motion below */
+  --dur-reveal: 220ms;
+  --dur-readout: 700ms;
+  --dur-micro: 170ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
@@ -36,13 +62,69 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* subtle glow — accent only, used sparingly (§8: restrained motion/effects) */
+/* Tabular figures by default on the data face, zero specificity so utilities
+ * can still override. Keeps aligned readouts from jittering as values change. */
+:where(.font-mono) {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Glow is a STATE signal, not decoration: a 1px accent ring + a faint outer
+ * bloom. Applied only to the active/primary element. */
 @utility glow-accent {
-  box-shadow: 0 0 20px -4px --alpha(var(--color-accent) / 35%);
+  box-shadow:
+    0 0 0 1px --alpha(var(--color-accent) / 80%),
+    0 0 24px -6px --alpha(var(--color-accent) / 45%);
+}
+
+/* The signature gauge's fill arc animates on load + tweens on change. The
+ * reduced-motion block below snaps it to final state instantly. */
+@utility gauge-fill {
+  transition:
+    stroke-dasharray var(--dur-readout) var(--ease-out),
+    stroke var(--dur-micro) ease-out;
+}
+
+/* Instrument "boot" reveal: fade + slight rise, played once per view. Use the
+ * --i custom property on each child to stagger. */
+@utility boot-reveal {
+  animation: boot-reveal var(--dur-reveal) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes boot-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 body {
   background: var(--color-base);
   color: var(--color-text);
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Visible keyboard focus on every interactive element (quality floor). */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Respect prefers-reduced-motion throughout: drop reveals/count-ups/tweens,
+ * render final state instantly. JS count-ups check matchMedia separately. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
