@@ -312,3 +312,91 @@ Phase 4 (goals). Build Part A and prove it before Part B.
 - Part B: photographing a real label pre-fills the form with correct values that can be
   edited, and saving produces a usable, loggable custom food.
 ```
+
+---
+
+## 12. Evidence-based looksmaxx presets
+
+Upgrades the §7 presets from generic emphasis to targets grounded in published
+evidence (meta-analyses / systematic reviews). Builds on the Phase 4 preset system:
+presets = emphasized nutrient keys + bounded target nudges that can ONLY raise a min
+or lower a ceiling, everything stays within RDA↔UL, and sodium is ceiling-only. This
+section adds one new capability (ratio targets) and refines the Skin and Debloat
+presets plus an optional new Clear-skin preset.
+
+Sequencing: this is logic + small UI work (NOT pure styling). Do it after the current
+frontend styling slice. Extends the existing preset-safety tests.
+
+### New capability — ratio targets
+- Add support for a derived "ratio target" alongside per-nutrient min/max: a target on
+  the ratio of two nutrients' daily totals.
+- First use: **potassium : sodium, by mass**, computed from the day's summed totals.
+- It's a SURFACED metric (shown in the debloat focus strip), NOT folded into the
+  headline completeness score — keep the score simple.
+- Null handling: if either nutrient's daily total is null/unknown, show the ratio as
+  "unknown", never a misleading number.
+
+### Debloat preset (fastest-acting — effects in days)
+Goal: reduce fluid retention / facial puffiness.
+- **Potassium:** raise the min toward ~3,500 mg (WHO guidance). Never below the AI.
+- **Sodium:** tighten the ceiling toward ~2,000 mg (WHO <2,000; AHA ideal 1,500).
+  Stays ceiling-only. Soft note: don't crash below ~1,500 mg AI — very low sodium can
+  paradoxically worsen retention.
+- **Potassium:sodium ratio (NEW):** target potassium ≥ ~1.5× sodium by mass (reflects
+  ~3,500 mg K / ~2,000 mg Na). Surface prominently in the debloat focus strip.
+- **Hydration:** surface a water target (default ~2.5–3 L/day, or ~30–35 ml/kg
+  bodyweight; adjustable). Adequate water reduces retention.
+- Optional: flag high total sugar (refined carbs bind water) — see caveat below.
+
+### Skin preset (slower — weeks to months)
+Goal: skin quality, elasticity, barrier, clarity.
+NOTE: most skin nutrients have upper limits, so "emphasize" mostly means **ensure the
+RDA is met and surface these nutrients first**, NOT push them high. Only the safe
+water-soluble / no-default-target ones get nudged up.
+- **Vitamin C:** nudge min toward ~120 mg (water-soluble, safe; collagen cofactor).
+- **Protein:** ensure adequate (collagen substrate) — already a macro; surface adequacy.
+- **Omega-3 (EPA/DHA):** set a target (~250–500 mg/day); no default min exists, and it
+  has the strongest dietary wrinkle/barrier evidence.
+- **Zinc, vitamin A, vitamin E, selenium, carotenoids:** emphasize *hitting* RDA; flag
+  if a day exceeds the UL. Do NOT push above RDA — more isn't better, and excess zinc
+  blocks copper/iron absorption.
+- **Hydration:** surface a water target (modest but real skin-hydration benefit).
+
+### Clear-skin preset (NEW, optional — weeks)
+Goal: fewer breakouts.
+- **Zinc:** ensure RDA met (best-supported nutrient lever for inflammatory acne).
+- **Sugar:** soft ceiling on total sugar (low-glycemic-load diets have moderate RCT
+  support). CAVEAT: the app tracks total sugar, not added sugar or glycemic load, so
+  this is an imperfect proxy — implement as a soft flag, not a hard rule, and don't
+  heavily penalize whole-food sugars. (Future refinement: estimate glycemic load.)
+- **Dairy:** intentionally NOT targeted — the evidence is too mixed.
+
+### Safety guardrails (reinforced)
+- Every adjustment stays within RDA→UL; presets can only raise a min or lower a ceiling
+  (existing Phase 4 invariant); sodium never gets a min.
+- Flag UL exceedances for fat-soluble vitamins (A/D/E) and zinc/selenium/iron.
+- Food-first: targets describe food intake, not a prompt to take supplements.
+- Optional honest-timeline UI copy: debloat = days, clear skin = weeks, skin
+  elasticity/collagen = months. Set realistic expectations rather than overpromising.
+
+### Evidence basis (brief, for traceability)
+- Fluid retention & Na:K — sodium expands extracellular fluid volume; a higher
+  potassium:sodium ratio is associated with faster edema resolution. (Circulation;
+  PubMed K:Na & edema; low-Na/high-K BP reviews.)
+- Skin ageing — 2025 meta-analysis of 61 studies: collagen, omega-3/lipids, and
+  polyphenols reduce wrinkles; carotenoids/collagen/lipids/polyphenols map to
+  redness/elasticity/pigment/barrier. Key skin nutrients: vit A/C/D/E, zinc, omega-3/6,
+  polyphenols, copper, selenium, silicon. (J Physiol Anthropol 2025; Nutrients review.)
+- Acne — high glycemic load associated with acne severity (RCT-supported, JAAD 2022;
+  mixed in a small 2025 meta); zinc supplementation reduces inflammatory papules
+  (meta-analysis, 25 studies). Dairy mixed.
+- Hydration — modest skin-hydration/elasticity benefit, mainly in low-baseline
+  drinkers. (Skin Res Technol systematic review, 2018.)
+
+### Acceptance criteria
+- The goals system supports a potassium:sodium ratio target, computed from daily totals,
+  surfaced in the debloat focus strip, with null handling.
+- Debloat, Skin, and the new Clear-skin presets apply the adjustments above, all
+  provably within RDA→UL (extend the preset-safety tests to cover them).
+- Toggling any preset updates the dashboard emphasis and the debloat focus strip live,
+  consistent with Phase 4.

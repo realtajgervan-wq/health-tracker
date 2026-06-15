@@ -1,7 +1,14 @@
 "use client";
 
-import type { NutrientKey } from "@/lib/food/types";
-import { emphasizedKeys, presetById, presetSurfaces } from "@/lib/goals/presets";
+import type { NutrientKey, NutrientProfile } from "@/lib/food/types";
+import {
+  activeRatioTargets,
+  activeSoftCeilings,
+  emphasizedKeys,
+  presetById,
+  presetSurfaces,
+} from "@/lib/goals/presets";
+import { computeRatio, evaluateSoftCeiling } from "@/lib/goals/derived";
 import type { DayScore, MicroScore } from "@/lib/goals/score";
 import type { PresetId } from "@/lib/goals/types";
 import { fmt, fmtMicro } from "@/components/log/format";
@@ -149,10 +156,14 @@ function focusStat(micro: MicroScore | undefined): string | null {
 
 export function MicroPanel({
   score,
+  totals,
   hasEntries,
   activePresets = [],
 }: {
   score: DayScore;
+  /** The day's summed totals — feeds the focus-strip ratio + soft ceilings,
+   *  which are surfaced but deliberately kept out of the completeness score. */
+  totals: NutrientProfile;
   hasEntries: boolean;
   activePresets?: PresetId[];
 }) {
@@ -184,6 +195,15 @@ export function MicroPanel({
       ].filter((s): s is string => s !== null)
     : [];
   const surfaceNotes = presetSurfaces(activePresets);
+
+  // Ratio targets (e.g. K:Na) and soft ceilings (e.g. sugar) — surfaced here,
+  // never folded into the completeness score (§12).
+  const ratios = activeRatioTargets(activePresets).map((t) =>
+    computeRatio(totals, t),
+  );
+  const softFlags = activeSoftCeilings(activePresets)
+    .map((c) => evaluateSoftCeiling(totals, c))
+    .filter((r) => r.over === true);
 
   return (
     <div className="rounded-panel border border-edge bg-surface p-5">
@@ -223,11 +243,39 @@ export function MicroPanel({
             Focus ·{" "}
             {activePresets.map((id) => presetById(id).name.toLowerCase()).join(" + ")}
           </p>
+
+          {ratios.map((r) => (
+            <div
+              key={r.target.id}
+              className="mt-2 flex items-baseline justify-between gap-2"
+            >
+              <span className="text-xs text-text-muted">
+                {r.target.label}
+                <span className="text-text-faint"> · target ≥ {fmt(r.target.min, 1)}</span>
+              </span>
+              {r.ratio === null ? (
+                <span className="text-sm tabular-nums text-text-faint">unknown</span>
+              ) : (
+                <span
+                  className={`text-sm tabular-nums ${r.met ? "text-accent" : "text-text"}`}
+                >
+                  {fmt(r.ratio, 2)}
+                  {r.met ? " ✓" : " ✗"}
+                </span>
+              )}
+            </div>
+          ))}
+
           {debloatStats.length > 0 && (
             <p className="mt-1.5 text-xs tabular-nums text-text-muted">
               {debloatStats.join(" · ")}
             </p>
           )}
+          {softFlags.map((r) => (
+            <p key={r.ceiling.key} className="mt-1.5 text-[11px] text-text-muted">
+              {r.ceiling.note}
+            </p>
+          ))}
           {surfaceNotes.map((note) => (
             <p key={note} className="mt-1 text-[11px] text-text-faint">
               {note}

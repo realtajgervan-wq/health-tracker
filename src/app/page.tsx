@@ -96,6 +96,7 @@ export default function DashboardPage() {
 
           <MicroPanel
             score={score}
+            totals={totals}
             hasEntries={entries.length > 0}
             activePresets={goal.data!.activePresets}
           />

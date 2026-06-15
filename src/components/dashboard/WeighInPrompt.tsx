@@ -7,6 +7,7 @@
 // never for a past day being browsed.
 
 import { todayLocal } from "@/lib/date";
+import { lbToKg } from "@/lib/weight";
 import { useTodayValue } from "@/components/biometrics/hooks";
 import { LogValueForm } from "@/components/biometrics/LogValueForm";
 
@@ -26,7 +27,7 @@ export function WeighInPrompt({ date }: { date: string }) {
         </h2>
         <span className="text-xs text-text-faint">not logged today</span>
       </div>
-      <LogValueForm type="weight" date={date} unit="kg" placeholder="Today's weight" cta="Weigh in" />
+      <LogValueForm type="weight" date={date} unit="lb" placeholder="Today's weight" cta="Weigh in" toStorage={lbToKg} />
     </section>
   );
 }

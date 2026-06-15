@@ -14,12 +14,16 @@ export function LogValueForm({
   unit,
   placeholder,
   cta = "Log",
+  toStorage = (n) => n,
 }: {
   type: BiometricValueType;
   date: string;
   unit: string;
   placeholder?: string;
   cta?: string;
+  /** Map the entered (display-unit) number to the canonical stored value.
+   *  Defaults to identity; weight passes lb→kg so storage stays in kg. */
+  toStorage?: (entered: number) => number;
 }) {
   const [value, setValue] = useState("");
   const log = useLogBiometric();
@@ -31,7 +35,7 @@ export function LogValueForm({
     e.preventDefault();
     if (!valid || log.isPending) return;
     log.mutate(
-      { date, type, value: num },
+      { date, type, value: toStorage(num) },
       { onSuccess: () => setValue("") },
     );
   }

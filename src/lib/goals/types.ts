@@ -28,12 +28,56 @@ export interface ProfileDTO {
   units: UnitsPref;
 }
 
-export type PresetId = "skin" | "debloat" | "general";
+export type PresetId = "skin" | "debloat" | "general" | "clearSkin";
 
-export const PRESET_IDS: PresetId[] = ["skin", "debloat", "general"];
+export const PRESET_IDS: PresetId[] = ["skin", "debloat", "general", "clearSkin"];
 
 export function isPresetId(value: unknown): value is PresetId {
   return PRESET_IDS.includes(value as PresetId);
+}
+
+/**
+ * A target on the RATIO of two nutrients' daily totals, by mass (§12). First
+ * use: potassium:sodium. Surfaced in the focus strip only — deliberately kept
+ * OUT of the completeness score (see derived.ts), so it never inflates or
+ * deflates the headline number.
+ */
+export interface RatioTarget {
+  id: string;
+  numerator: NutrientKey;
+  denominator: NutrientKey;
+  /** Minimum acceptable numerator/denominator ratio by mass. */
+  min: number;
+  label: string;
+}
+
+/** Computed ratio for a day. `ratio`/`met` are null when either total is
+ *  unknown or the denominator is 0 — never a misleading number (§12). */
+export interface RatioResult {
+  target: RatioTarget;
+  ratio: number | null;
+  met: boolean | null;
+}
+
+/**
+ * A SOFT advisory ceiling (§12). Unlike a scored `max`, this never enters
+ * microTargets or the completeness score and never renders as "over" — it only
+ * surfaces an advisory note when exceeded. Used for total sugar, which is an
+ * imperfect proxy (added vs whole-food), so it must stay a soft flag.
+ */
+export interface SoftCeiling {
+  key: NutrientKey;
+  /** Surface the note once the day's total exceeds this. */
+  soft: number;
+  unit: string;
+  note: string;
+}
+
+/** Evaluated soft ceiling for a day; `over` is null when the total is unknown. */
+export interface SoftCeilingResult {
+  ceiling: SoftCeiling;
+  value: number | null;
+  over: boolean | null;
 }
 
 /**

@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { fmt } from "@/components/log/format";
+import { kgToLb, lbToKg } from "@/lib/weight";
 import { useGoal } from "@/components/dashboard/hooks";
 import { useUpdateGoal } from "@/components/goals/hooks";
 import { LineChart } from "./LineChart";
@@ -17,10 +18,12 @@ import type { RangeId } from "./ranges";
 export function WeightCard({ range, date }: { range: RangeId; date: string }) {
   const series = useBiometricSeries("weight", range);
   const goal = useGoal();
-  const points = series.data ?? [];
+  // Stored values are kg; convert the whole series + goal line to lb so the
+  // headline, delta, chart axis and goal label all read in the same unit.
+  const points = (series.data ?? []).map((p) => ({ ...p, value: kgToLb(p.value) }));
   const latest = points.at(-1) ?? null;
   const delta = points.length > 1 ? latest!.value - points[0].value : null;
-  const target = goal.data?.weightTargetKg ?? null;
+  const targetLb = goal.data?.weightTargetKg != null ? kgToLb(goal.data.weightTargetKg) : null;
 
   return (
     <section className="rounded-panel border border-edge bg-surface p-5">
@@ -32,7 +35,7 @@ export function WeightCard({ range, date }: { range: RangeId; date: string }) {
           <span className="text-4xl font-medium tabular-nums text-accent">
             {latest ? fmt(latest.value, 1) : "—"}
           </span>
-          <span className="text-sm text-text-faint">kg</span>
+          <span className="text-sm text-text-faint">lb</span>
           {delta != null && delta !== 0 && (
             <span
               className={`text-xs tabular-nums ${delta < 0 ? "text-accent" : "text-text-muted"}`}
@@ -47,18 +50,18 @@ export function WeightCard({ range, date }: { range: RangeId; date: string }) {
       {series.isError ? (
         <p className="py-8 text-center text-sm text-warn">Couldn&apos;t load.</p>
       ) : (
-        <LineChart points={points} goal={target} unit="kg" decimals={1} />
+        <LineChart points={points} goal={targetLb} unit="lb" decimals={1} />
       )}
 
       <div className="mt-4 space-y-3">
-        <LogValueForm type="weight" date={date} unit="kg" placeholder="Today's weight" cta="Weigh in" />
-        <TargetEditor target={target} />
+        <LogValueForm type="weight" date={date} unit="lb" placeholder="Today's weight" cta="Weigh in" toStorage={lbToKg} />
+        <TargetEditor targetLb={targetLb} />
       </div>
     </section>
   );
 }
 
-function TargetEditor({ target }: { target: number | null }) {
+function TargetEditor({ targetLb }: { targetLb: number | null }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const update = useUpdateGoal();
@@ -67,14 +70,14 @@ function TargetEditor({ target }: { target: number | null }) {
     return (
       <button
         onClick={() => {
-          setValue(target != null ? String(target) : "");
+          setValue(targetLb != null ? String(Math.round(targetLb * 10) / 10) : "");
           setEditing(true);
         }}
         className="flex w-full items-center justify-between rounded-control border border-edge px-3 py-2 text-sm active:bg-base"
       >
         <span className="text-text-muted">Target weight</span>
         <span className="tabular-nums text-text">
-          {target != null ? `${fmt(target, 1)} kg` : "Set →"}
+          {targetLb != null ? `${fmt(targetLb, 1)} lb` : "Set →"}
         </span>
       </button>
     );
@@ -85,8 +88,9 @@ function TargetEditor({ target }: { target: number | null }) {
 
   function save() {
     if (!valid || update.isPending) return;
+    // Entered in lb; the goal line is stored canonically in kg.
     update.mutate(
-      { weightTargetKg: num },
+      { weightTargetKg: lbToKg(num) },
       { onSuccess: () => setEditing(false) },
     );
   }
@@ -100,7 +104,7 @@ function TargetEditor({ target }: { target: number | null }) {
 
   return (
     <div className="rounded-control border border-edge p-3">
-      <label className="mb-2 block text-xs text-text-muted">Target weight (kg)</label>
+      <label className="mb-2 block text-xs text-text-muted">Target weight (lb)</label>
       <div className="flex gap-2">
         <input
           inputMode="decimal"
@@ -121,7 +125,7 @@ function TargetEditor({ target }: { target: number | null }) {
         <button onClick={() => setEditing(false)} className="text-text-faint">
           Cancel
         </button>
-        {target != null && (
+        {targetLb != null && (
           <button onClick={clear} className="text-text-muted">
             Clear goal
           </button>
