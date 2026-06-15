@@ -22,8 +22,9 @@ export function CalorieGauge({
   const big = over ? consumed - target : Math.max(target - consumed, 0);
   const shown = Math.round(useCountUp(Math.round(big)));
 
-  // cyan comfortably under, warn as it nears the line, alert once over.
-  const state: GaugeState = over ? "alert" : pct >= 0.85 ? "warn" : "normal";
+  // Filling toward target reads as success (cyan all the way to the line). Only
+  // going OVER steps up: warn for a modest overshoot, alert for a larger one.
+  const state: GaugeState = pct > 1.1 ? "alert" : over ? "warn" : "normal";
   const numColor =
     state === "alert"
       ? "text-alert"

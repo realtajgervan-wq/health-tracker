@@ -18,10 +18,12 @@ export function MacroGauges({
   totals: NutrientProfile;
   targets: MacroTargets;
 }) {
+  // Over on protein is fine (often the point), so it doesn't warn. Carbs/fat
+  // overshoot reads a mild warn.
   const macros = [
-    { label: "protein", value: totals.protein_g ?? 0, goal: targets.protein_g },
-    { label: "carbs", value: totals.carbs_g ?? 0, goal: targets.carbs_g },
-    { label: "fat", value: totals.fat_g ?? 0, goal: targets.fat_g },
+    { label: "protein", value: totals.protein_g ?? 0, goal: targets.protein_g, warnOver: false },
+    { label: "carbs", value: totals.carbs_g ?? 0, goal: targets.carbs_g, warnOver: true },
+    { label: "fat", value: totals.fat_g ?? 0, goal: targets.fat_g, warnOver: true },
   ];
 
   return (
@@ -37,13 +39,15 @@ function MacroGauge({
   label,
   value,
   goal,
+  warnOver,
 }: {
   label: string;
   value: number;
   goal: number;
+  warnOver: boolean;
 }) {
   const ratio = goal > 0 ? value / goal : 0;
-  const over = ratio > 1;
+  const over = ratio > 1 && warnOver;
   const pct = Math.round(useCountUp(Math.round(ratio * 100)));
 
   return (
