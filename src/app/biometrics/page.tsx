@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { todayLocal } from "@/lib/date";
-import { PageHeader, DashboardLink } from "@/components/ui/PageHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { WeightCard } from "@/components/biometrics/WeightCard";
 import { WaterCard } from "@/components/biometrics/WaterCard";
 import { TrendCard } from "@/components/biometrics/TrendCard";
@@ -21,7 +21,7 @@ export default function BiometricsPage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16">
-      <PageHeader label="Biometrics" right={<DashboardLink />}>
+      <PageHeader label="Biometrics">
         <div className="flex justify-end">
           <RangeSelector value={range} onChange={setRange} />
         </div>

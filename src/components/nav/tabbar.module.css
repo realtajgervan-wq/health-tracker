@@ -1,0 +1,145 @@
+/*
+ * Bottom tab bar (DESIGN-v2 §Navigation, PLAN §3). One of the 3 backdrop
+ * blurs on screen (glass-blur supplies the blur and its fallbacks). Animated
+ * properties: color and opacity only.
+ */
+
+/* Fixed shell: clears the home indicator via the safe-area inset and lets
+ * taps through the gutter around the capsule. Sits under the add-food overlay
+ * (z 50) and the grain (z 60), so the overlay covers it while open. */
+.shell {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 0 12px calc(env(safe-area-inset-bottom) + 8px);
+  pointer-events: none;
+}
+
+.bar {
+  pointer-events: auto;
+  max-width: 28rem; /* matches the max-w-md content column */
+  height: 64px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  padding-inline: 4px;
+  --glass-radius: 9999px;
+  /* A little denser than a card: the bar sits over scrolling content. */
+  --glass-fill: linear-gradient(180deg, rgb(28 37 56 / 0.78) 0%, rgb(16 22 34 / 0.84) 100%);
+  --glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -12px rgb(0 0 0 / 0.65);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
+  min-width: 44px;
+  border-radius: 9999px;
+  color: var(--color-text-muted);
+  transition: color var(--dur-micro) ease-out;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab[aria-current="page"] {
+  color: var(--color-text);
+}
+
+.tab[aria-current="page"] .icon {
+  color: var(--color-accent);
+}
+
+/* Pre-rendered soft glow behind the active icon; only opacity changes. */
+.glow {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 52px;
+  height: 36px;
+  margin-left: -26px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(45 230 214 / 0.22),
+    rgb(45 230 214 / 0.06) 60%,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease-out;
+  pointer-events: none;
+}
+
+.tab[aria-current="page"] .glow {
+  opacity: 1;
+}
+
+.icon {
+  position: relative;
+  transition: color var(--dur-micro) ease-out;
+}
+
+.label {
+  position: relative;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* Center action: raised accent circle with a soft glow. */
+.logSlot {
+  display: flex;
+  justify-content: center;
+}
+
+.log {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-top: -14px;
+  border-radius: 9999px;
+  color: var(--color-bg);
+  background: radial-gradient(
+    120% 120% at 50% 0%,
+    #7ff3ea 0%,
+    var(--color-accent) 45%,
+    var(--color-accent-dim) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 0 0 1px rgb(45 230 214 / 0.45),
+    0 10px 28px -6px rgb(45 230 214 / 0.55),
+    0 0 36px -8px rgb(45 230 214 / 0.45);
+  transition: transform var(--dur-micro) ease-out;
+}
+
+.log:active {
+  transform: scale(0.95);
+}
+
+.log:focus-visible {
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bar {
+    --glass-fill: linear-gradient(var(--color-surface-raised), var(--color-surface-raised));
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bar {
+    --glass-fill: linear-gradient(var(--color-surface-raised), var(--color-surface-raised));
+  }
+}

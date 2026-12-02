@@ -3,12 +3,13 @@
 // Today (SPEC.md §5, DESIGN-v2 §Home screen graphics). The top of the page is a
 // layered composition, back to front: the aura glow, the calorie hero ring on
 // its frosted disc, then the macro pills. Scrolling scales the hero down and
-// dims the aura (useScrollDepth). Goals are edited on /goals; its mutations
-// invalidate ["goal"], so target changes show up here live.
+// dims the aura (useScrollDepth). Below it, the feed: one big thing, the week
+// strip (tap a pip to view that day), the day's meal timeline, contributors
+// (micros), Weekly Wrapped and the optional weigh-in. Goals are edited on
+// /goals; its mutations invalidate ["goal"], so target changes show up here.
 
-import Link from "next/link";
 import { useState, type CSSProperties } from "react";
-import { todayLocal } from "@/lib/date";
+import { dayLabel, todayLocal } from "@/lib/date";
 import { scaleProfile, sumProfiles } from "@/lib/food/scale";
 import { scoreDay, type DayScore } from "@/lib/goals/score";
 import type { NutrientProfile } from "@/lib/food/types";
@@ -23,7 +24,11 @@ import { Aura, type AuraState } from "@/components/home/Aura";
 import { HeroRing } from "@/components/home/HeroRing";
 import { MacroPills } from "@/components/home/MacroPills";
 import { useScrollDepth } from "@/components/home/useScrollDepth";
-import { MicroPanel } from "@/components/dashboard/MicroPanel";
+import { OneBigThing } from "@/components/home/OneBigThing";
+import { WeekStrip } from "@/components/home/WeekStrip";
+import { DayTimeline } from "@/components/home/DayTimeline";
+import { Contributors } from "@/components/home/Contributors";
+import { emphasizedKeys } from "@/lib/goals/presets";
 import { WeighInPrompt } from "@/components/dashboard/WeighInPrompt";
 import { WeeklyWrappedButton } from "@/components/progress/WeeklyWrapped";
 
@@ -44,14 +49,9 @@ function auraStateFor(
   return "track";
 }
 
-const NAV = [
-  { href: "/progress", label: "Progress" },
-  { href: "/biometrics", label: "Body" },
-  { href: "/goals", label: "Goals" },
-];
-
 export default function DashboardPage() {
-  const [date, setDate] = useState(todayLocal);
+  const [today] = useState(todayLocal);
+  const [date, setDate] = useState(today);
   const day = useDayLog(date);
   const goal = useGoal();
 
@@ -64,30 +64,21 @@ export default function DashboardPage() {
 
   const targets = goal.data?.macroTargets;
   const locked = isDayLocked(totals, targets);
+  const isToday = date === today;
+  const loaded = !!score && !!targets;
 
   return (
     // Clips horizontally at the viewport so the aura can bleed to the screen
     // edges without ever adding a horizontal scroll. `clip` (not hidden) makes
     // no scroll container, so the sticky header still sticks.
     <div className="flex w-full flex-1 flex-col overflow-x-clip">
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28">
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-6">
         <PageHeader
-          label="Dashboard"
-          right={
-            <nav className="flex items-center gap-4 text-sm">
-              {NAV.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="text-text-muted transition-colors hover:text-text"
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <Link href={`/log?date=${date}`} className="text-accent">
-                Log →
-              </Link>
-            </nav>
+          label={isToday ? "Today" : dayLabel(date)}
+          meta={
+            loaded && locked ? (
+              <span className="text-protein">Day locked</span>
+            ) : undefined
           }
         >
           <DayNav date={date} onChange={setDate} />
@@ -127,31 +118,49 @@ export default function DashboardPage() {
               />
             </section>
 
-            <div className="mt-12 space-y-4">
+            {/* The feed: generous rhythm, each card revealed once in order. */}
+            <div className="mt-10 space-y-5">
               <div className="boot-reveal" style={{ "--i": 1 } as CSSProperties}>
-                <MicroPanel
-                  score={score}
+                <OneBigThing
                   totals={totals}
+                  macroTargets={targets}
+                  microScore={score}
+                  locked={locked}
+                  isToday={isToday}
                   hasEntries={entries.length > 0}
-                  activePresets={goal.data!.activePresets}
+                  emphasized={emphasizedKeys(goal.data!.activePresets)}
                 />
               </div>
 
               <div className="boot-reveal" style={{ "--i": 2 } as CSSProperties}>
+                <WeekStrip today={today} selected={date} onSelect={setDate} />
+              </div>
+
+              <div className="boot-reveal" style={{ "--i": 3 } as CSSProperties}>
+                <DayTimeline
+                  entries={entries}
+                  date={date}
+                  title={isToday ? "Today's meals" : "Meals"}
+                />
+              </div>
+
+              <div className="boot-reveal" style={{ "--i": 4 } as CSSProperties}>
+                <Contributors
+                  score={score}
+                  totals={totals}
+                  hasEntries={entries.length > 0}
+                  isToday={isToday}
+                  activePresets={goal.data!.activePresets}
+                />
+              </div>
+
+              <div className="boot-reveal" style={{ "--i": 5 } as CSSProperties}>
                 <WeeklyWrappedButton />
               </div>
               <WeighInPrompt date={date} />
             </div>
           </>
         )}
-
-        <Link
-          href={`/log?date=${date}&add=1`}
-          aria-label="Quick add food"
-          className="glow-accent fixed bottom-6 right-6 grid h-14 w-14 place-items-center rounded-full bg-accent text-2xl font-medium text-bg transition-transform active:scale-95"
-        >
-          +
-        </Link>
       </main>
     </div>
   );

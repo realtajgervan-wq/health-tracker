@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { fmt } from "@/components/log/format";
 import { kgToLb } from "@/lib/weight";
-import { PageHeader, DashboardLink } from "@/components/ui/PageHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { LineChart } from "@/components/biometrics/LineChart";
 import { RangeSelector } from "@/components/biometrics/RangeSelector";
 import { rangeWindow, type RangeId } from "@/components/biometrics/ranges";
@@ -34,7 +34,7 @@ export default function ProgressPage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16">
-      <PageHeader label="Progress" right={<DashboardLink />}>
+      <PageHeader label="Progress">
         <div className="flex justify-end">
           <RangeSelector value={range} onChange={setRange} />
         </div>

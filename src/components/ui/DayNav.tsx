@@ -2,7 +2,16 @@
 
 import { addDays, dayLabel } from "@/lib/date";
 
-// Shared day stepper on a glass pill: ‹ prev · label + ISO date · next ›, with
+/** "Tue 1 Dec": a friendly date, never the raw ISO string. */
+function friendly(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const weekday = date.toLocaleDateString("en-GB", { weekday: "short" });
+  const month = date.toLocaleDateString("en-GB", { month: "short" });
+  return `${weekday} ${d} ${month}`;
+}
+
+// Shared day stepper on a glass pill: ‹ prev · label + friendly date · next ›, with
 // the whole label acting as a hidden native date picker. 44px round targets,
 // tabular date. Used by the dashboard and the log.
 
@@ -13,6 +22,9 @@ export function DayNav({
   date: string;
   onChange: (date: string) => void;
 }) {
+  const label = dayLabel(date);
+  // dayLabel is "Today" / "Yesterday" / "Tomorrow" near now, else a date.
+  const relative = !/\d/.test(label);
   const arrow =
     "grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg text-text-muted transition-[color,background-color] duration-[var(--dur-micro)] hover:text-text active:bg-white/5";
 
@@ -28,10 +40,10 @@ export function DayNav({
       </button>
       <label className="relative flex min-h-11 flex-1 flex-col items-center justify-center rounded-full text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
         <span className="block text-body font-medium leading-tight tracking-tight text-text">
-          {dayLabel(date)}
+          {relative ? label : friendly(date)}
         </span>
-        <span className="block font-mono text-micro leading-tight tracking-[0.08em] text-text-faint">
-          {date}
+        <span className="num block text-label leading-tight text-text-muted">
+          {relative ? friendly(date) : date.slice(0, 4)}
         </span>
         <input
           type="date"

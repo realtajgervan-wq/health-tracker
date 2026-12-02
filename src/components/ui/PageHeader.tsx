@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 // Shared screen header (DESIGN-v2): a calm Geist Sans title, an optional mono
@@ -56,18 +55,5 @@ export function PageHeader({
         {children && <div className="mt-3">{children}</div>}
       </header>
     </>
-  );
-}
-
-/** The standard back-to-dashboard link used by every sub-screen (until the
- *  tab bar replaces it). */
-export function DashboardLink() {
-  return (
-    <Link
-      href="/"
-      className="-mr-2 inline-flex min-h-11 items-center rounded-control px-2 text-sm text-accent transition-colors hover:text-accent-press"
-    >
-      Dashboard
-    </Link>
   );
 }

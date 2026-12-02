@@ -6,7 +6,7 @@ import { DAY_RE, todayLocal } from "@/lib/date";
 import { scaleProfile, sumProfiles } from "@/lib/food/scale";
 import { MEALS, type Meal } from "@/lib/log/types";
 import { useDayLog } from "@/components/log/hooks";
-import { PageHeader, DashboardLink } from "@/components/ui/PageHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { DayNav } from "@/components/ui/DayNav";
 import { TotalsBar } from "@/components/log/TotalsBar";
 import { MealSection } from "@/components/log/MealSection";
@@ -55,7 +55,7 @@ function LogView() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 pb-24">
-      <PageHeader label="Log" right={<DashboardLink />}>
+      <PageHeader label="Log">
         <DayNav date={date} onChange={setDate} />
         <div className="mt-3">
           <TotalsBar totals={totals} />

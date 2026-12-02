@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { TabBar } from "@/components/nav/TabBar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -40,8 +41,13 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <Providers>{children}</Providers>
+      {/* Bottom padding clears the floating tab bar: 64px capsule + 8px gap +
+          the raised Log button + breathing room, above the home indicator. */}
+      <body className="min-h-full flex flex-col pb-[calc(env(safe-area-inset-bottom)+104px)]">
+        <Providers>
+          {children}
+          <TabBar />
+        </Providers>
       </body>
     </html>
   );

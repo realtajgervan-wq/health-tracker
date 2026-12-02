@@ -8,7 +8,7 @@
 import { emphasizedKeys } from "@/lib/goals/presets";
 import { useGoal } from "@/components/dashboard/hooks";
 import { useProfile } from "@/components/goals/hooks";
-import { PageHeader, DashboardLink } from "@/components/ui/PageHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { ProfileCard } from "@/components/goals/ProfileCard";
 import { MacroCard } from "@/components/goals/MacroCard";
 import { GoalModeCard } from "@/components/goals/GoalModeCard";
@@ -21,7 +21,7 @@ export default function GoalsPage() {
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16">
-      <PageHeader label="Goals" right={<DashboardLink />} />
+      <PageHeader label="Goals" />
 
       {goal.isError || profile.isError ? (
         <p className="mt-8 text-center text-sm text-alert">
