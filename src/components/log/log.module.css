@@ -1,0 +1,260 @@
+/*
+ * Logging UI motion + a few surfaces Tailwind can't express cleanly
+ * (DESIGN-v2 §Reward moments item 1, §Faster logging). Animated properties:
+ * transform and opacity only. The global prefers-reduced-motion block in
+ * globals.css collapses every animation/transition here to an instant final
+ * state; the explicit blocks below also drop the transforms entirely.
+ */
+
+/* ---- Add-food bottom sheet ------------------------------------------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(5 7 11 / 0.6);
+  animation: fade-in var(--dur-fast) ease-out both;
+}
+
+.sheet {
+  position: fixed;
+  z-index: 51;
+  inset-inline: 0;
+  bottom: 0;
+  top: calc(env(safe-area-inset-top) + 24px);
+  max-width: 28rem; /* the max-w-md content column */
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  /* Radius 24 on top only; glass-blur supplies fill, border and blur. Set
+   * directly, NOT via --glass-radius: that variable would inherit into every
+   * glass card inside the sheet and square their bottom corners. */
+  border-radius: 24px 24px 0 0;
+  /* Denser than a card: it sits over the whole page. */
+  --glass-fill: linear-gradient(180deg, rgb(26 34 52 / 0.86) 0%, rgb(13 18 28 / 0.94) 40%);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 -24px 60px -20px rgb(0 0 0 / 0.7);
+  border-bottom-width: 0;
+  animation: sheet-in var(--dur-fast) var(--ease-out) both;
+}
+
+.grabber {
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.16);
+}
+
+/* Bottom of the sheet: clears the home indicator. */
+.safeBottom {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+}
+
+/* ---- Recent chips ----------------------------------------------------- */
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  /* Bleed to the sheet edge so chips scroll under it, not under padding. */
+  margin-inline: -20px;
+  padding: 2px 20px 4px;
+  scroll-padding-inline: 20px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 24px), transparent 100%);
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  scroll-snap-align: start;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 15rem;
+  padding: 0 16px;
+  --glass-radius: 9999px;
+  color: var(--color-text);
+  transition:
+    transform var(--dur-micro) ease-out,
+    opacity var(--dur-micro) ease-out;
+}
+
+.chip:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.chip:disabled {
+  opacity: 0.5;
+}
+
+.chip[data-pending] {
+  opacity: 1;
+  animation: pulse 900ms ease-in-out infinite alternate;
+}
+
+.chipSkeleton {
+  flex: none;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.04);
+}
+
+/* ---- Macro pills (TotalsBar + serving preview) ------------------------- */
+
+.pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 8px 6px;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--hue) 9%, rgb(22 29 44 / 0.6));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--hue) 22%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.pillLabel {
+  color: color-mix(in oklab, var(--hue) 80%, var(--color-text));
+}
+
+/* ---- Entries ---------------------------------------------------------- */
+
+/* A just-added entry slides in (200ms). */
+.entryIn {
+  animation: entry-in 200ms var(--ease-out) both;
+}
+
+.again {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 9999px;
+  color: var(--color-text-muted);
+  transition:
+    color var(--dur-micro) ease-out,
+    transform var(--dur-micro) ease-out,
+    opacity var(--dur-micro) ease-out;
+}
+
+.again:hover {
+  color: var(--color-text);
+}
+
+.again:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.again:disabled {
+  opacity: 0.5;
+}
+
+.again[data-done] {
+  color: var(--color-accent);
+}
+
+.again[data-pending] svg {
+  animation: pulse 600ms ease-in-out infinite alternate;
+}
+
+/* ---- Undo toast ------------------------------------------------------- */
+
+.toast {
+  position: fixed;
+  z-index: 45; /* over the tab bar (40), under the sheet (50) */
+  inset-inline: 12px;
+  /* Above the floating tab bar: 64px capsule + 8px gap + 12px air. */
+  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  max-width: calc(28rem - 24px);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 4px 4px 16px;
+  --glass-radius: 9999px;
+  --glass-fill: linear-gradient(180deg, rgb(30 40 60 / 0.96) 0%, rgb(20 27 41 / 0.96) 100%);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+  animation: toast-in var(--dur-fast) var(--ease-out) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@keyframes entry-in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .sheet,
+  .entryIn,
+  .toast,
+  .chip[data-pending],
+  .again[data-pending] svg {
+    animation: none;
+  }
+}
+
+/* Solid surfaces where transparency is reduced (Chromium; iOS doesn't expose
+ * this query). The local fills above override the :root fallback, so restate. */
+@media (prefers-reduced-transparency: reduce) {
+  .sheet,
+  .toast {
+    --glass-fill: linear-gradient(var(--color-surface-raised), var(--color-surface-raised));
+  }
+  .scrim {
+    background: rgb(5 7 11 / 0.85);
+  }
+  .pill {
+    background: color-mix(in oklab, var(--hue) 9%, var(--color-surface-raised));
+  }
+}
+
+/* Text fields: one soft ring that replaces the hairline on focus, instead of
+ * the global 2px offset outline stacking on top of the border (inputs match
+ * :focus-visible on every focus, touch included). Unlayered + class
+ * specificity, so it wins over the global :focus-visible rule. */
+.field:focus-visible {
+  outline: 2px solid rgb(45 230 214 / 0.55);
+  outline-offset: -1px;
+  border-color: transparent;
+}

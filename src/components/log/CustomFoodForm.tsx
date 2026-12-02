@@ -3,8 +3,10 @@
 import { useState } from "react";
 import type { CachedFood, NutrientKey } from "@/lib/food";
 import { scaleProfile } from "@/lib/food/scale";
+import { Button } from "@/components/ui/Button";
 import { useSaveCustomFood, type CustomFoodPayload } from "./hooks";
-import { MICRO_LABELS } from "./format";
+import { FIELD, LABEL, MICRO_LABELS, NUM_FIELD } from "./format";
+import s from "./log.module.css";
 
 // Custom-food entry (SPEC §11 Part A). All nutrient fields are PER SERVING,
 // exactly as printed on the label — the server converts to per-100g. Unfilled
@@ -113,13 +115,12 @@ export function CustomFoodForm({
     );
   }
 
-  const inputClass =
-    "w-full rounded-control border border-edge bg-surface px-3 py-2.5 text-sm outline-none placeholder:text-text-faint focus:border-accent-dim";
+  const inputClass = `w-full ${FIELD}`;
 
   function nutrientRow([key, label, unit]: [NutrientKey, string, string]) {
     return (
       <label key={key} className="flex items-center justify-between gap-3">
-        <span className="text-xs text-text-muted">{label}</span>
+        <span className="text-body text-text-muted">{label}</span>
         <span className="flex items-center gap-1.5">
           <input
             type="number"
@@ -130,18 +131,18 @@ export function CustomFoodForm({
               setValues((v) => ({ ...v, [key]: e.target.value }))
             }
             placeholder="—"
-            className="w-20 rounded-control border border-edge bg-surface px-2 py-1.5 text-right text-xs tabular-nums outline-none placeholder:text-text-faint focus:border-accent-dim"
+            className={`w-24 text-right ${NUM_FIELD}`}
             aria-label={`${label} per serving`}
           />
-          <span className="w-7 text-[11px] text-text-faint">{unit}</span>
+          <span className="w-8 font-mono text-micro uppercase tracking-[0.08em] text-text-faint">{unit}</span>
         </span>
       </label>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md min-h-0 flex-1 flex-col px-4">
-      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
         <div className="mb-4 flex flex-col gap-2">
           <input
             autoFocus={!initial}
@@ -168,60 +169,56 @@ export function CustomFoodForm({
               value={grams}
               onChange={(e) => setGrams(e.target.value)}
               placeholder="Serving size"
-              className="w-32 rounded-control border border-edge bg-surface px-3 py-2.5 text-sm tabular-nums outline-none placeholder:text-text-faint focus:border-accent-dim"
+              className={`w-32 ${NUM_FIELD}`}
               aria-label="Serving size in grams"
             />
-            <span className="text-sm text-text-muted">g per serving</span>
+            <span className="text-body text-text-muted">g per serving</span>
           </label>
         </div>
 
-        <p className="mb-2 text-[11px] uppercase tracking-[0.15em] text-text-faint">
-          Label values · per serving
-        </p>
+        <p className={`mb-2 px-1 ${LABEL}`}>Label values · per serving</p>
 
-        <div className="mb-3 rounded-panel border border-edge bg-surface px-4 py-3">
+        <div className="glass mb-3 px-5 py-4">
           <div className="flex flex-col gap-2">
             {MACRO_FIELDS.map(nutrientRow)}
           </div>
         </div>
 
-        <div className="rounded-panel border border-edge bg-surface px-4 py-3">
+        <div className="glass px-5 py-4">
           <div className="flex flex-col gap-2">
             {LABEL_MICROS.map(nutrientRow)}
             {showAll && EXTRA_MICROS.map(nutrientRow)}
           </div>
           <button
             onClick={() => setShowAll((s) => !s)}
-            className="mt-3 w-full rounded-control border border-edge py-2 text-xs text-text-muted active:bg-surface-raised"
+            className="mt-3 min-h-11 w-full rounded-control text-sm text-text-muted shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors duration-[var(--dur-micro)] hover:text-text active:bg-white/5"
           >
             {showAll ? "Fewer micronutrients" : "All micronutrients"}
           </button>
         </div>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 bg-bg/95 px-4 pb-6 pt-3 backdrop-blur">
+      {/* Pinned under the scroller (a flex sibling, not an overlay), so it
+          needs no fill or blur of its own; the sheet's glass shows through. */}
+      <div className={`border-t border-line px-5 pt-3 ${s.safeBottom}`}>
         {save.isError && (
-          <p className="mb-2 text-center text-xs text-alert">
+          <p className="mb-2 text-center text-label text-warn">
             Couldn&apos;t save. Try again.
           </p>
         )}
         {!macrosFilled && (
-          <p className="mb-2 text-center text-xs text-text-faint">
+          <p className="mb-2 text-center text-label text-text-muted">
             Calories, protein, carbs and fat are required (enter 0 if the label
             says 0).
           </p>
         )}
-        <button
-          onClick={submit}
-          disabled={!canSave || save.isPending}
-          className="glow-accent w-full rounded-control bg-accent py-3.5 text-sm font-medium text-bg transition-[transform,background-color] hover:bg-accent-press active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
-        >
+        <Button onClick={submit} disabled={!canSave || save.isPending} className="min-h-12 w-full">
           {save.isPending
             ? "Saving…"
             : initial
               ? "Save changes"
               : "Save custom food"}
-        </button>
+        </Button>
       </div>
     </div>
   );

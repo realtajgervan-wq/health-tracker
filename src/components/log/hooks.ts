@@ -1,23 +1,50 @@
 "use client";
 
 // TanStack Query hooks for the logging UI. The day query ["log", date] is the
-// single source of truth for the day view; every mutation invalidates it.
+// single source of truth for the day view. Every log mutation also refreshes
+// ["progress"] (week strip, trends) and ["log-recent"] (Recent chips).
 
 import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/fetch-json";
 import type { CachedFood, NutrientKey } from "@/lib/food";
+import type { RecentFood } from "@/lib/log/recent";
 import type { LogEntryDTO, Meal } from "@/lib/log/types";
+import { useRewards } from "@/components/motion/RewardProvider";
+import { playTick } from "@/components/motion/sound";
+import { entryDelta } from "./feedback";
+import { markFresh } from "./fresh";
+import { rememberServing } from "./lastServing";
+
+export const RECENT_KEY = ["log-recent"] as const;
+
+/** Refresh everything a log change can affect. */
+function invalidateLog(qc: QueryClient, date: string) {
+  void qc.invalidateQueries({ queryKey: ["log", date] });
+  void qc.invalidateQueries({ queryKey: ["progress"] });
+  void qc.invalidateQueries({ queryKey: RECENT_KEY });
+}
 
 export function useDayLog(date: string) {
   return useQuery({
     queryKey: ["log", date],
     queryFn: () =>
       api<{ entries: LogEntryDTO[] }>(`/api/log?date=${date}`).then((r) => r.entries),
+  });
+}
+
+/** Recently logged foods, one per food, newest first (Recent chips). */
+export function useRecentFoods(limit = 30) {
+  return useQuery({
+    queryKey: [...RECENT_KEY, limit],
+    queryFn: () =>
+      api<{ recent: RecentFood[] }>(`/api/log/recent?limit=${limit}`).then((r) => r.recent),
+    staleTime: 60_000,
   });
 }
 
@@ -63,16 +90,31 @@ export function useSaveCustomFood() {
   });
 }
 
+/**
+ * Log a food to `date`. On success the entry shows immediately (cache append,
+ * then a refetch), slides in on /log, its serving is remembered, and the quiet
+ * feedback channel + log tick fire.
+ */
 export function useAddEntry(date: string) {
   const qc = useQueryClient();
+  const { emitFeedback } = useRewards();
   return useMutation({
     mutationFn: (input: { meal: Meal; foodId: string; gramsConsumed: number }) =>
       api<{ entry: LogEntryDTO }>("/api/log", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ date, ...input }),
-      }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["log", date] }),
+      }).then((r) => r.entry),
+    onSuccess: (entry) => {
+      markFresh(entry.id);
+      qc.setQueryData<LogEntryDTO[]>(["log", entry.date], (old) =>
+        old && !old.some((e) => e.id === entry.id) ? [...old, entry] : old,
+      );
+      rememberServing(entry.food.id, entry.gramsConsumed);
+      emitFeedback({ kind: "logged", date: entry.date, delta: entryDelta(entry) });
+      playTick();
+      invalidateLog(qc, entry.date);
+    },
   });
 }
 
@@ -85,7 +127,7 @@ export function useUpdateEntry(date: string) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ gramsConsumed }),
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["log", date] }),
+    onSuccess: () => invalidateLog(qc, date),
   });
 }
 
@@ -93,7 +135,10 @@ export function useDeleteEntry(date: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api<void>(`/api/log/${id}`, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["log", date] }),
+    onSuccess: (_void, id) => {
+      qc.setQueryData<LogEntryDTO[]>(["log", date], (old) => old?.filter((e) => e.id !== id));
+      invalidateLog(qc, date);
+    },
   });
 }
 

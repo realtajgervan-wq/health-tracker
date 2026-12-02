@@ -1,6 +1,7 @@
 // Display formatting for nutrient values (tabular-nums everywhere, §8).
 
 import type { NutrientKey } from "@/lib/food/types";
+import css from "./log.module.css";
 
 export function fmt(value: number | null, decimals = 0): string {
   if (value === null) return "—";
@@ -44,3 +45,12 @@ export const MICRO_LABELS: Array<[NutrientKey, string, string]> = [
   ["manganese_mg", "manganese", "mg"],
   ["omega3_g", "omega-3", "g"],
 ];
+
+/** Shared text-field look for the logging UI: 44px, 16px radius, quiet fill. */
+export const FIELD = `min-h-11 rounded-control border border-line bg-white/[0.04] px-4 text-body text-text outline-none transition-[border-color] duration-[var(--dur-micro)] placeholder:text-text-faint ${css.field}`;
+
+/** FIELD for numbers: tabular figures, no browser spinners. */
+export const NUM_FIELD = `num ${FIELD} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`;
+
+/** Mono uppercase label (DESIGN-v2 type: 12px, tracked +0.08em). */
+export const LABEL = "font-mono text-label uppercase tracking-[0.08em] text-text-muted";
