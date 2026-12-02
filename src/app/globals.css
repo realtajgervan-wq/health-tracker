@@ -204,7 +204,7 @@
 
 /* Entry reveal: fade + 10px rise, once per view. Stagger with --i per child. */
 @utility boot-reveal {
-  animation: boot-reveal var(--dur-fast) var(--ease-out) both;
+  animation: boot-reveal var(--dur-fast) var(--ease-out) backwards; /* not `both`: a held transform would trap fixed-position children (Wrapped overlay) */
   animation-delay: calc(var(--i, 0) * 60ms);
 }
 
