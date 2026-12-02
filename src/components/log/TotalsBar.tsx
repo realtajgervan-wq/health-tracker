@@ -21,7 +21,7 @@ export function TotalsBar({ totals }: { totals: NutrientProfile }) {
           className="rounded-control border border-edge bg-surface py-2.5 text-center"
         >
           <dd
-            className={`font-mono text-base font-semibold tabular-nums ${
+            className={`font-mono text-body font-semibold tabular-nums ${
               accent ? "text-accent" : "text-text"
             }`}
           >

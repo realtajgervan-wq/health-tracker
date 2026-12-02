@@ -66,7 +66,7 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
             className={`rounded-control px-2 py-1 text-xs transition-colors ${
               compareMode
                 ? "bg-accent-faint text-accent"
-                : "text-text-faint active:bg-base"
+                : "text-text-faint active:bg-bg"
             }`}
           >
             Compare
@@ -117,7 +117,7 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
         <button
           onClick={() => fileRef.current?.click()}
           disabled={upload.isPending}
-          className="h-11 w-full rounded-control bg-accent text-sm font-medium text-base transition-opacity disabled:opacity-40"
+          className="h-11 w-full rounded-control bg-accent text-sm font-medium text-bg transition-opacity disabled:opacity-40"
         >
           {upload.isPending ? "Uploading…" : "Add photo"}
         </button>
@@ -162,7 +162,7 @@ function PhotoTile({
   return (
     <button
       onClick={onTap}
-      className={`relative aspect-square overflow-hidden rounded-control border bg-base transition-opacity ${
+      className={`relative aspect-square overflow-hidden rounded-control border bg-bg transition-opacity ${
         selected ? "border-accent" : "border-edge"
       } ${dim ? "opacity-40" : ""}`}
     >
@@ -182,7 +182,7 @@ function PhotoTile({
         {dayLabel(photo.date)}
       </span>
       {selected && (
-        <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-base">
+        <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-bg">
           ✓
         </span>
       )}
@@ -313,7 +313,7 @@ function ComparePane({ photo }: { photo: PhotoDTO }) {
   const broken = failed || !photo.url;
   return (
     <div className="flex min-h-0 flex-col">
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-control bg-base">
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-control bg-bg">
         {broken ? (
           <FallbackTile date={photo.date} />
         ) : (
@@ -343,7 +343,7 @@ function Overlay({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-base/95 p-4 backdrop-blur"
+      className="fixed inset-0 z-50 flex flex-col bg-bg/95 p-4 backdrop-blur"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

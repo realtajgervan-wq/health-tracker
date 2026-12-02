@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode } from "react";
-import { useCountUp } from "@/components/ui/useCountUp";
+import { ARC_MS, useCountUp } from "@/components/ui/useCountUp";
 
 // The signature element (DESIGN.md §"the gauge"): a cockpit-style 270° dial.
 // Open at the bottom — deliberately NOT a closed Whoop ring — with a thin track,
@@ -64,8 +64,8 @@ export function Gauge({
   const r = (size - thickness) / 2 - 3; // room for caps + ticks
   const f = target > 0 ? Math.min(value / target, 1) : 0;
   // Drive the fill through the count-up hook: animates 0 → value on load and
-  // tweens on change, snapping instantly under reduced motion.
-  const shown = useCountUp(f);
+  // tweens on change at the arc duration, snapping under reduced motion.
+  const shown = useCountUp(f, ARC_MS);
   const track = arc(cx, cy, r, START, START + SWEEP);
   const color = STATE_COLOR[state];
 

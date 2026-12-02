@@ -47,7 +47,7 @@ export function WaterCard({ range, date }: { range: RangeId; date: string }) {
             key={amt}
             onClick={() => add(amt)}
             disabled={log.isPending}
-            className="h-11 flex-1 rounded-control border border-edge bg-base text-sm tabular-nums text-accent transition-opacity active:bg-surface disabled:opacity-40"
+            className="h-11 flex-1 rounded-control border border-edge bg-bg text-sm tabular-nums text-accent transition-opacity active:bg-surface disabled:opacity-40"
           >
             +{amt}
           </button>
@@ -67,12 +67,12 @@ export function WaterCard({ range, date }: { range: RangeId; date: string }) {
             onChange={(e) => setCustom(e.target.value)}
             placeholder="ml"
             aria-label="Custom water amount in ml"
-            className="h-11 w-full min-w-0 rounded-control border border-edge bg-base px-2 text-sm tabular-nums outline-none focus:border-accent-dim"
+            className="h-11 w-full min-w-0 rounded-control border border-edge bg-bg px-2 text-sm tabular-nums outline-none focus:border-accent-dim"
           />
           <button
             type="submit"
             disabled={!customValid || log.isPending}
-            className="h-11 rounded-control bg-accent px-3 text-sm font-medium text-base disabled:opacity-30"
+            className="h-11 rounded-control bg-accent px-3 text-sm font-medium text-bg disabled:opacity-30"
           >
             +
           </button>

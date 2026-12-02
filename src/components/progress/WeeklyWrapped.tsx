@@ -113,7 +113,7 @@ function WrappedOverlay({
   const clamped = Math.min(i, Math.max(0, slides.length - 1));
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-base">
+    <div className="fixed inset-0 z-50 flex flex-col bg-bg">
       <div className="flex items-center justify-between px-4 pt-5">
         <p className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
           Weekly Wrapped
@@ -167,14 +167,14 @@ function WrappedOverlay({
           {clamped < slides.length - 1 ? (
             <button
               onClick={() => setI(clamped + 1)}
-              className="h-11 flex-1 rounded-control bg-accent text-sm font-medium text-base"
+              className="h-11 flex-1 rounded-control bg-accent text-sm font-medium text-bg"
             >
               Next
             </button>
           ) : (
             <button
               onClick={onClose}
-              className="h-11 flex-1 rounded-control bg-accent text-sm font-medium text-base"
+              className="h-11 flex-1 rounded-control bg-accent text-sm font-medium text-bg"
             >
               Done
             </button>
@@ -249,7 +249,7 @@ function buildSlides(
           <p className="mt-2 font-mono text-sm tabular-nums text-text-faint">
             {grade.score}/100
           </p>
-          <p className="mt-8 text-base leading-relaxed text-text-muted">
+          <p className="mt-8 text-body leading-relaxed text-text-muted">
             {grade.label}
           </p>
         </div>
@@ -376,7 +376,7 @@ function MacroSuggestionCard({
             </span>{" "}
             kcal/day. For your {label} goal, consider:
           </p>
-          <p className="mt-3 text-base font-medium tabular-nums text-text">
+          <p className="mt-3 text-body font-medium tabular-nums text-text">
             {fmt(s.kcal)} kcal{" "}
             <span className="text-sm font-normal text-text-muted">
               ({delta > 0 ? "+" : ""}
@@ -438,7 +438,7 @@ function MacroSuggestionCard({
                 )
               }
               disabled={updateGoal.isPending}
-              className="h-10 flex-1 rounded-control bg-accent text-sm font-medium text-base disabled:opacity-50"
+              className="h-10 flex-1 rounded-control bg-accent text-sm font-medium text-bg disabled:opacity-50"
             >
               {updateGoal.isPending ? "Applying…" : "Apply"}
             </button>
@@ -502,7 +502,7 @@ function WinsSlide({
       <SlideHeading kicker="Wins first" title="What went well" />
       <ul className="mt-6 space-y-3">
         {wins.map((w, idx) => (
-          <li key={idx} className="flex gap-3 text-base leading-relaxed">
+          <li key={idx} className="flex gap-3 text-body leading-relaxed">
             <span className="text-accent">✦</span>
             <span>{w}</span>
           </li>

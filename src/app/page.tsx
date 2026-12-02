@@ -116,7 +116,7 @@ export default function DashboardPage() {
       <Link
         href={`/log?date=${date}&add=1`}
         aria-label="Quick add food"
-        className="glow-accent fixed bottom-6 right-6 grid h-14 w-14 place-items-center rounded-full bg-accent text-2xl font-medium text-base transition-transform active:scale-95"
+        className="glow-accent fixed bottom-6 right-6 grid h-14 w-14 place-items-center rounded-full bg-accent text-2xl font-medium text-bg transition-transform active:scale-95"
       >
         +
       </Link>

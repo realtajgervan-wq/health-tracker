@@ -2,6 +2,8 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { CelebrationLayer } from "@/components/motion/CelebrationLayer";
+import { RewardProvider } from "@/components/motion/RewardProvider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -12,5 +14,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       }),
   );
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RewardProvider>
+        {children}
+        <CelebrationLayer />
+      </RewardProvider>
+    </QueryClientProvider>
+  );
 }

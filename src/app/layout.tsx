@@ -23,8 +23,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // Matches --bg so the mobile status bar blends into the instrument panel.
-  themeColor: "#0C0F12",
+  // Matches --bg so the status bar blends into the app.
+  themeColor: "#090C12",
+  // Draw under the notch/home indicator; chrome pads itself with
+  // env(safe-area-inset-*) instead.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

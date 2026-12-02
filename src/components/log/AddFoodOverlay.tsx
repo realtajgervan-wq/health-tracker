@@ -41,7 +41,7 @@ export function AddFoodOverlay({
       : "Search foods";
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-base">
+    <div className="fixed inset-0 z-50 flex flex-col bg-bg">
       <header className="mx-auto flex w-full max-w-md items-center gap-3 px-4 pb-3 pt-5">
         <button
           onClick={back}
@@ -262,7 +262,7 @@ function ServingStep({
               className="rounded-control border border-edge bg-surface py-3"
             >
               <dd
-                className={`text-base font-medium tabular-nums ${
+                className={`text-body font-medium tabular-nums ${
                   accent ? "text-accent" : ""
                 }`}
               >
@@ -293,7 +293,7 @@ function ServingStep({
         )}
       </div>
 
-      <div className="sticky bottom-0 -mx-4 bg-base/95 px-4 pb-6 pt-3 backdrop-blur">
+      <div className="sticky bottom-0 -mx-4 bg-bg/95 px-4 pb-6 pt-3 backdrop-blur">
         {add.isError && (
           <p className="mb-2 text-center text-xs text-alert">
             Couldn&apos;t add. Try again.
@@ -302,7 +302,7 @@ function ServingStep({
         <button
           onClick={submit}
           disabled={!gramsValid || add.isPending}
-          className="glow-accent w-full rounded-control bg-accent py-3.5 text-sm font-medium capitalize text-base transition-[transform,background-color] hover:bg-accent-press active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+          className="glow-accent w-full rounded-control bg-accent py-3.5 text-sm font-medium capitalize text-bg transition-[transform,background-color] hover:bg-accent-press active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
         >
           {add.isPending ? "Adding…" : `Add to ${meal}`}
         </button>

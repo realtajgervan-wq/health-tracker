@@ -49,7 +49,7 @@ export function LogValueForm({
           onChange={(e) => setValue(e.target.value)}
           placeholder={placeholder}
           aria-label={`${type} value`}
-          className="h-11 w-full rounded-control border border-edge bg-base px-3 pr-10 text-sm tabular-nums text-text outline-none focus:border-accent-dim"
+          className="h-11 w-full rounded-control border border-edge bg-bg px-3 pr-10 text-sm tabular-nums text-text outline-none focus:border-accent-dim"
         />
         <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-xs text-text-faint">
           {unit}
@@ -58,7 +58,7 @@ export function LogValueForm({
       <button
         type="submit"
         disabled={!valid || log.isPending}
-        className="h-11 rounded-control bg-accent px-4 text-sm font-medium text-base transition-opacity disabled:opacity-30"
+        className="h-11 rounded-control bg-accent px-4 text-sm font-medium text-bg transition-opacity disabled:opacity-30"
       >
         {log.isPending ? "…" : cta}
       </button>

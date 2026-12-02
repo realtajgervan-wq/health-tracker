@@ -64,7 +64,7 @@ export function EntryRow({ entry, date }: { entry: LogEntryDTO; date: string }) 
             min={1}
             value={grams}
             onChange={(e) => setGrams(e.target.value)}
-            className="w-24 rounded-control border border-edge bg-base px-3 py-2 text-sm tabular-nums outline-none focus:border-accent-dim"
+            className="w-24 rounded-control border border-edge bg-bg px-3 py-2 text-sm tabular-nums outline-none focus:border-accent-dim"
             aria-label="Grams"
           />
           <span className="text-xs text-text-muted">g</span>

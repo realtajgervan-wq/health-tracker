@@ -73,7 +73,7 @@ function TargetEditor({ targetLb }: { targetLb: number | null }) {
           setValue(targetLb != null ? String(Math.round(targetLb * 10) / 10) : "");
           setEditing(true);
         }}
-        className="flex w-full items-center justify-between rounded-control border border-edge px-3 py-2 text-sm active:bg-base"
+        className="flex w-full items-center justify-between rounded-control border border-edge px-3 py-2 text-sm active:bg-bg"
       >
         <span className="text-text-muted">Target weight</span>
         <span className="tabular-nums text-text">
@@ -111,12 +111,12 @@ function TargetEditor({ targetLb }: { targetLb: number | null }) {
           autoFocus
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="h-10 flex-1 rounded-control border border-edge bg-base px-3 text-sm tabular-nums outline-none focus:border-accent-dim"
+          className="h-10 flex-1 rounded-control border border-edge bg-bg px-3 text-sm tabular-nums outline-none focus:border-accent-dim"
         />
         <button
           onClick={save}
           disabled={!valid || update.isPending}
-          className="h-10 rounded-control bg-accent px-4 text-sm font-medium text-base disabled:opacity-30"
+          className="h-10 rounded-control bg-accent px-4 text-sm font-medium text-bg disabled:opacity-30"
         >
           Save
         </button>

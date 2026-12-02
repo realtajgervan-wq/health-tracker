@@ -26,7 +26,7 @@ export function MeasurementsCard({ range, date }: { range: RangeId; date: string
           className={`rounded-control px-2 py-1 text-xs transition-colors ${
             t === selected
               ? "bg-accent-faint text-accent"
-              : "text-text-faint active:bg-base"
+              : "text-text-faint active:bg-bg"
           }`}
         >
           {METRICS[t].label}
