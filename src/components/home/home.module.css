@@ -1,0 +1,303 @@
+/*
+ * Home screen graphics (DESIGN-v2 §Home screen graphics, PLAN §2/§3).
+ * Animated properties are transform and opacity only. The one documented
+ * exception, the arc mask's stroke-dasharray tween, is driven from JS.
+ */
+
+/* ---------------------------------------------------------------- stage */
+
+/* The hero's stacking context: aura behind, ring in front. No overflow
+ * clipping here, so the aura can bleed to the screen edges; the page wrapper
+ * clips horizontally at the viewport instead. */
+.stage {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Wraps exactly the hero ring box, so the aura can center on it
+ * structurally (no hard-coded paddings or ring size). Not a stacking
+ * context: the aura's z-index resolves against .stage. */
+.heroSlot {
+  position: relative;
+}
+
+/* ----------------------------------------------------------------- aura */
+
+/* Outer box: positioned and scroll-dimmed (opacity only). Wider than the
+ * column and centered on it; every gradient fades to transparent well inside
+ * the box, so there's never an edge to see. */
+.aura {
+  position: absolute;
+  z-index: -1;
+  /* Centered on the dial: .heroSlot wraps exactly the ring box. */
+  top: calc(50% - 340px);
+  left: 50%;
+  width: min(100vw, 820px);
+  height: 680px;
+  margin-left: calc(min(100vw, 820px) / -2);
+  pointer-events: none;
+}
+
+/* Inner box: the app's ONE ambient loop, an 8s opacity breath. */
+.breath {
+  position: absolute;
+  inset: 0;
+  animation: aura-breathe 8s ease-in-out infinite;
+}
+
+@keyframes aura-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* Each tint is its own pre-rendered layer; a state change crossfades their
+ * opacity (gradient colors can't be tweened cheaply). */
+.layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 800ms var(--ease-out);
+}
+
+.layer[data-on="true"] {
+  opacity: 1;
+}
+
+/* On track: a teal core lifting into a deep sea-blue halo. */
+.teal {
+  background:
+    radial-gradient(
+      closest-side at 50% 50%,
+      rgb(45 230 214 / 0.26) 0%,
+      rgb(32 178 190 / 0.15) 36%,
+      rgb(22 98 140 / 0.07) 66%,
+      rgb(14 50 90 / 0) 100%
+    ),
+    radial-gradient(
+      ellipse 50% 42% at 50% 30%,
+      rgb(70 140 220 / 0.1) 0%,
+      rgb(70 140 220 / 0) 100%
+    );
+}
+
+/* Day locked: teal heart blending out into indigo. */
+.indigo {
+  background:
+    radial-gradient(
+      closest-side at 50% 50%,
+      rgb(70 220 220 / 0.18) 0%,
+      rgb(96 110 255 / 0.15) 40%,
+      rgb(80 70 210 / 0.08) 68%,
+      rgb(60 50 160 / 0) 100%
+    ),
+    radial-gradient(
+      ellipse 50% 42% at 50% 30%,
+      rgb(140 130 255 / 0.12) 0%,
+      rgb(140 130 255 / 0) 100%
+    );
+}
+
+/* Nearing a ceiling: the teal stays, with a faint warm amber under it. */
+.warm {
+  background:
+    radial-gradient(
+      closest-side at 50% 50%,
+      rgb(45 200 200 / 0.14) 0%,
+      rgb(240 182 90 / 0.09) 45%,
+      rgb(200 130 60 / 0.05) 70%,
+      rgb(160 100 50 / 0) 100%
+    ),
+    radial-gradient(
+      ellipse 50% 42% at 50% 30%,
+      rgb(240 182 90 / 0.06) 0%,
+      rgb(240 182 90 / 0) 100%
+    );
+}
+
+/* ----------------------------------------------------------- scroll depth */
+
+/* Scaled while scrolling; will-change on this wrapper only. It must never
+ * contain fixed-position children (a transform would trap them). */
+.depthHero {
+  transform-origin: 50% 40%;
+  will-change: transform;
+}
+
+/* Primary path: CSS scroll-driven animations, no JS per frame. The JS
+ * fallback in useScrollDepth only runs where this isn't supported. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .depthHero {
+      animation: depth-hero linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 240px;
+    }
+
+    .depthAura {
+      animation: depth-aura linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 240px;
+    }
+  }
+}
+
+@keyframes depth-hero {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(0.9);
+  }
+}
+
+@keyframes depth-aura {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* ------------------------------------------------------------- hero ring */
+
+.ring {
+  position: relative;
+  margin-inline: auto;
+}
+
+.ring > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible; /* bloom and the locked ring reach past the box */
+}
+
+/* The comet rides the arc as a rotation about the dial's center. */
+.comet {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.fade {
+  transition: opacity var(--dur-arc) var(--ease-out);
+}
+
+/* Frosted disc: 1 of the 3 backdrop blurs on screen (glass-blur supplies the
+ * blur and its fallbacks). A translucent radial fill lit from the top, a
+ * brighter top edge than a card, and a soft dark underside for depth. */
+.disc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  --glass-radius: 9999px;
+  --glass-fill: radial-gradient(
+    120% 100% at 50% 0%,
+    rgb(255 255 255 / 0.05) 0%,
+    rgb(26 36 54 / 0.4) 45%,
+    rgb(12 17 27 / 0.62) 100%
+  );
+  --glass-border: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.22) 0%,
+    rgb(255 255 255 / 0.05) 45%,
+    rgb(255 255 255 / 0.02) 100%
+  );
+  --glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -24px 40px -28px rgb(0 0 0 / 0.55),
+    0 24px 48px -24px rgb(0 0 0 / 0.7);
+}
+
+/* The mouth of the dial: "558 to go" sits in the open bottom. */
+.mouth {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* Slot for slice 5 overlays (particles, the "DAY LOCKED" sweep). */
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ----------------------------------------------------------- macro pills */
+
+.pill {
+  position: relative;
+  --glass-radius: 9999px;
+}
+
+/* Pre-rendered glow behind a pill's arc. Only its opacity ever animates. */
+.pillGlow {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.pillGlow[data-pulse="true"] {
+  animation: pill-pulse 900ms var(--ease-out) 1;
+}
+
+@keyframes pill-pulse {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ----------------------------------------------------------- preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  .breath {
+    animation: none;
+  }
+
+  .depthHero {
+    will-change: auto;
+  }
+}
+
+/* Reduced transparency: the disc goes solid (glass-blur drops its blur in
+ * globals.css; the fill is reset here because .disc overrides it), and the
+ * aura is dimmed and static. */
+@media (prefers-reduced-transparency: reduce) {
+  .disc {
+    --glass-fill: linear-gradient(var(--color-surface-raised), var(--color-surface-raised));
+    --glass-border: linear-gradient(var(--color-line), var(--color-line));
+  }
+
+  .aura {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .breath {
+    animation: none;
+    opacity: 0.45;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .disc {
+    --glass-fill: linear-gradient(var(--color-surface-raised), var(--color-surface-raised));
+  }
+}
