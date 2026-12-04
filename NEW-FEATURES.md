@@ -1,4 +1,126 @@
-# New features (branch `goal-onboarding-scan`)
+# New features
+
+## Branch `planner-v2` (on top of `goal-onboarding-scan`), not pushed
+
+| Commit | Part |
+|---|---|
+| `a62d36e` | 1. Smarter planner engine (muscle-gain focus) |
+| `3322853` | 2. Interactive, personal onboarding |
+
+Checks before each commit: lint, tsc, `vitest run` (538 tests), `next build`.
+**No migration.** The name and the planner extras (lifting days, experience,
+protein choice) are kept on the device, like the other planner prefill, and
+cleared on sign out.
+
+### 1. Planner engine (`src/lib/goals/plan.ts`)
+- **New inputs:** training experience (under 1 year / 1–3 / 3+), lifting days
+  a week, and protein base (current weight, goal weight or a lean estimate).
+- **Muscle-gain pace by experience** (common coaching guidance, labelled as
+  such, not trial results). The default is the middle of each band.
+  - Under 1 year: about 1–1.5% of bodyweight a month.
+  - 1–3 years: 0.5–1%.
+  - 3+ years: 0.25–0.5%.
+  - The weekly caps (gain 0.5%, loss 1%) are shown as safety limits only.
+    They are never the default.
+- **Surplus** is sized from the pace (about 7,700 kcal per kg) and shown as a
+  percentage of maintenance.
+- **Protein is a range, never one number.**
+  - Three presets plus a slider: Evidence minimum (0.73 g/lb ≈ 1.6 g/kg),
+    Recommended (0.9 g/lb), and High (1 g/lb).
+  - It can be based on goal weight.
+  - The copy says plainly that above about 1.6 g/kg, trials haven't shown
+    extra muscle, and that going up to about 1 g/lb mostly costs money and
+    fullness.
+- **Fat and carbs:** fat is at least ~0.3 g/lb and 20% of calories (default
+  ~0.4 g/lb or 25%). Carbs fill the rest, with ~2 g/kg kept for lifters when
+  there's room. The split changes with goal and pace.
+- **Projection:** the curve slows as training age grows. It has a slower and
+  faster band, the time to goal as a range ("About 6–13 months"), and the
+  lean share as a range. It is labelled an estimate that the weekly coach
+  refines from real logs.
+- **"Why these numbers":** every item is tagged as one of these:
+  - **Research**, citing only papers I checked:
+    - Mifflin & St Jeor 1990, for maintenance
+    - Morton et al. 2018 (Br J Sports Med), for protein
+    - Hall 2008, for "7,700 kcal per kg is only an approximation"
+  - **Common coaching guidance**, for pace bands, activity factors, the
+    1 g/lb ceiling, and the fat and carb rules
+  - **How this app works**, for the safety limits
+- **Guardrails kept:**
+  - Under 18 gets maintenance only.
+  - Calories stay at or above 1,500 for men, 1,200 for women, and never
+    below BMR.
+  - No loss goal under BMI 18.5, and no loss plan when you're already under
+    it.
+  - A test checks the copy for shame words, loss framing and appearance
+    promises.
+  - The not-medical-advice note stays.
+  - New: if the calorie floor sits at or above maintenance, a loss plan holds
+    steady and says so, instead of quietly becoming a surplus.
+- **One protein floor everywhere:** the BMI-30 reference-weight rule is now
+  one shared helper, so the planner, the saved goal and the adaptive coach
+  always agree.
+
+### 2. Onboarding (`/welcome`, and Goals → Update my goal → `/plan`)
+- **One question per screen:** goal → name → age → sex → height and weight →
+  activity → training → (goal weight → pace → protein) → your plan → summary.
+- **Branching:**
+  - Building muscle asks about experience and gets a monthly pace.
+  - Losing fat gets a weekly pace and is never asked about experience.
+  - Recomp skips weight goals.
+  - Just track skips weight goals and pace.
+  - Under 18 always gets the maintenance version, whatever goal was picked
+    first, in the same warm tone.
+- **Tap-first inputs:** big − / + steppers (hold to repeat, or tap the number
+  to type), choice rows and chips. Defaults are sensible, and Continue
+  accepts a stepper you didn't touch.
+- **Each answer is reflected back,** e.g. "155 lb, lifting 4 days a week,
+  aiming for 170 lb. That's a solid, realistic target." A far-off goal gets
+  an honest "That's a big goal…".
+- **Live preview dock:** a calorie ring split by macro, P/C/F and a projection
+  spark. It fills in once your body numbers are in, and every later answer
+  updates it. The pace slider changes the date range, chart and explainer
+  instantly.
+- **"Your plan" reveal:** the ring animates in, the macros count up, the
+  projection band draws, and "Why these numbers" is one tap away.
+- **Summary:** tap any answer to change it (Done brings you back), adjust
+  every macro (Reset restores the recommendation), then **Save my plan**.
+- **Navigation and motion:**
+  - Thin progress line.
+  - Slide transitions follow direction.
+  - Back always keeps your answers.
+  - Reduced motion turns the animation off.
+- **Resume:** leave mid-way and the next visit picks up where you were,
+  saying "Welcome back, Sam" with a **Start over** button. Drafts last 14
+  days and are cleared on save and on sign out.
+- **Existing accounts** are never sent through it. They reach it from Goals →
+  Update my goal, prefilled from their profile and last plan.
+
+### Test on your phone (planner-v2)
+1. Sign up a test account. `/welcome` starts on "What's your main goal?".
+   Pick **Build muscle**, enter a name, then use the steppers (try holding
+   +).
+2. On height and weight, check that the dock at the top fills in. On
+   training, pick 4 days and "Under 1 year", and read the reflection.
+3. On goal weight, step it up and watch the small chart and the "realistic
+   target" line change. On pace, drag the slider and check that the months,
+   surplus %, card and chart all move together.
+4. On protein, tap the three presets and **Goal weight**.
+5. On the reveal, open **Why these numbers**. Check the Research and
+   coaching tags and that the links open.
+6. On the summary, tap **Activity**, change it, tap **Done**, then edit
+   Protein, then **Save my plan**. Check that Today shows the new targets.
+7. Close Safari halfway through a fresh onboarding and reopen `/welcome`.
+   It should say "Welcome back" and keep your answers.
+8. Try age **16**: no goal weight or pace screens, and a maintenance plan.
+   Try **Lose fat**: a weekly pace, and no experience question.
+9. In iOS Settings → Accessibility → Motion, turn on Reduce Motion and check
+   that everything is still readable with no sliding.
+
+---
+
+## Branch `goal-onboarding-scan`
+
 
 Three commits on top of `main` (c8f87a7), not pushed:
 
@@ -13,6 +135,8 @@ Checks before every commit: lint, tsc, `vitest run` (505 tests), `next build`.
 ## What shipped
 
 ### A. Goal-based onboarding and targets
+> Superseded on `planner-v2` by the engine and onboarding above.
+
 - **Where:** new accounts land in the planner (`/welcome`). Existing accounts
   aren't pushed through it; it's under **Goals → Update my goal** (`/plan`), and
   Settings → Macro targets → **Recalculate from my goal**.
