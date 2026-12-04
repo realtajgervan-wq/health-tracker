@@ -54,6 +54,7 @@ export function toLogEntryDTO(row: EntryRow): LogEntryDTO {
       servingOptions: row.food.servingOptions as unknown as ServingOption[],
       defaultServingG: row.food.defaultServingG,
       per100g: profileFromRow(row.food.per100g),
+      category: row.food.category,
     },
   };
 }

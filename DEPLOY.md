@@ -258,3 +258,22 @@ select date, meal, logged_at from log_entries order by logged_at desc limit 20;
   is deleted.
 - Postgres can't remove an enum value later without rebuilding the type, so
   treat this one as permanent (it's harmless if unused).
+
+## C. `20261205110000_food_category`: food icons
+
+- Adds one nullable column, `foods.category` (text). Nothing is backfilled:
+  existing foods keep `NULL` and get their icon from their name alone, which
+  covers almost everything. A food picks up its category the next time it's
+  fetched from USDA (food category) or Open Food Facts (category tags).
+- Only the icon reads it. Safe to apply before or after deploying the code.
+
+### Apply all three (in order)
+
+```bash
+npx prisma migrate deploy
+```
+
+Prisma applies `20261205090000_log_logged_at`, `20261205100000_quick_add_food`
+and `20261205110000_food_category` in that order. Before the first one, change
+`'America/Toronto'` in `20261205090000_log_logged_at/migration.sql` if your
+entries were logged somewhere else (see section A).

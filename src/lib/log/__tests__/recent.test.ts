@@ -26,6 +26,7 @@ function entry(
       servingOptions: [],
       defaultServingG: 100,
       per100g: emptyProfile(),
+      category: null,
     },
   };
 }

@@ -12,6 +12,7 @@ const FIELDS = [
   "serving_size",
   "serving_quantity",
   "serving_quantity_unit",
+  "categories_tags",
 ].join(",");
 
 interface OffResponse {

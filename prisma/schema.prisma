@@ -68,6 +68,9 @@ model Food {
   brand           String?
   servingOptions  Json             @default("[]") @map("serving_options") // [{ label, grams }]
   defaultServingG Float            @map("default_serving_g")
+  // The source's own category when it has one (USDA food category, Open Food
+  // Facts category tags). Only used to pick the food's icon.
+  category        String?
   per100g         NutrientProfile?
   logEntries      LogEntry[]
   // Custom foods are private to the user who made them; USDA / Open Food

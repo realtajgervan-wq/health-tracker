@@ -23,6 +23,8 @@ export interface OffProduct {
   serving_size?: string;
   serving_quantity?: number | string;
   serving_quantity_unit?: string;
+  /** e.g. ["en:dairies", "en:cheeses", "en:cheddar-cheese"], general first. */
+  categories_tags?: string[];
 }
 
 /** OFF nutriment key (without `_100g`) → canonical key + target unit. */
@@ -123,5 +125,16 @@ export function normalizeOffProduct(product: OffProduct): NormalizedFood {
     servingOptions,
     defaultServingG: servingOptions[0].grams,
     per100g: normalizeOffNutrients(product.nutriments ?? {}),
+    category: offCategory(product),
   };
+}
+
+/** The most specific category tags, readable: "dairies, cheeses, cheddar
+ *  cheese". English tags only (other languages are often untranslated). */
+export function offCategory(product: OffProduct): string | null {
+  const tags = (product.categories_tags ?? [])
+    .filter((t) => typeof t === "string" && t.startsWith("en:"))
+    .map((t) => t.slice(3).replace(/-/g, " "))
+    .slice(-6);
+  return tags.length ? tags.join(", ").slice(0, 300) : null;
 }

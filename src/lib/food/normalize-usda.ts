@@ -47,6 +47,10 @@ export interface UsdaFood {
     portionDescription?: string;
     measureUnit?: { name?: string };
   }>;
+  // Category: a string on search results, an object on the details endpoint;
+  // branded details use brandedFoodCategory.
+  foodCategory?: string | { description?: string };
+  brandedFoodCategory?: string;
   // Branded foods:
   servingSize?: number;
   servingSizeUnit?: string;
@@ -250,5 +254,13 @@ export function normalizeUsdaFood(food: UsdaFood): NormalizedFood {
     servingOptions,
     defaultServingG: servingOptions[0].grams,
     per100g: normalizeUsdaNutrients(food),
+    category: usdaCategory(food),
   };
+}
+
+/** "Poultry Products", "Cheese"…: whichever category field the record has. */
+export function usdaCategory(food: UsdaFood): string | null {
+  const c = food.foodCategory;
+  const text = typeof c === "string" ? c : c?.description ?? food.brandedFoodCategory;
+  return text?.trim() || null;
 }

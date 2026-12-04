@@ -300,22 +300,25 @@ function SearchStep({
                   <button
                     type="button"
                     onClick={() => onPick(food)}
-                    className="block min-h-14 w-full px-4 py-3 text-left transition-colors duration-[var(--dur-micro)] active:bg-white/[0.04]"
+                    className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-[var(--dur-micro)] active:bg-white/[0.04]"
                   >
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-body text-text">{food.name}</span>
-                      {food.source === "custom" && (
-                        <span className="shrink-0 rounded-full px-2 py-0.5 text-[12px] text-accent shadow-[inset_0_0_0_1px_rgb(154_219_228/0.35)]">
-                          Custom
-                        </span>
-                      )}
-                    </span>
-                    <span className="num mt-0.5 block truncate text-label text-text-muted">
-                      {food.brand && <span className="text-text-faint">{food.brand} · </span>}
-                      {fmt(p.energy_kcal)} kcal · <span className="text-protein">P</span>{" "}
-                      {fmt(p.protein_g, 1)} · <span className="text-carbs">C</span>{" "}
-                      {fmt(p.carbs_g, 1)} · <span className="text-fat">F</span> {fmt(p.fat_g, 1)}
-                      <span className="text-text-faint"> per 100 g</span>
+                    <FoodIcon food={food} size={36} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate text-body text-text">{food.name}</span>
+                        {food.source === "custom" && (
+                          <span className="shrink-0 rounded-full px-2 py-0.5 text-[12px] text-accent shadow-[inset_0_0_0_1px_rgb(154_219_228/0.35)]">
+                            Custom
+                          </span>
+                        )}
+                      </span>
+                      <span className="num mt-0.5 block truncate text-label text-text-muted">
+                        {food.brand && <span className="text-text-faint">{food.brand} · </span>}
+                        {fmt(p.energy_kcal)} kcal · <span className="text-protein">P</span>{" "}
+                        {fmt(p.protein_g, 1)} · <span className="text-carbs">C</span>{" "}
+                        {fmt(p.carbs_g, 1)} · <span className="text-fat">F</span> {fmt(p.fat_g, 1)}
+                        <span className="text-text-faint"> per 100 g</span>
+                      </span>
                     </span>
                   </button>
                 </li>

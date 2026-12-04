@@ -18,6 +18,8 @@ export interface LogFood {
   servingOptions: ServingOption[];
   defaultServingG: number;
   per100g: NutrientProfile;
+  /** Source category, for the icon (null when unknown). */
+  category: string | null;
 }
 
 export interface LogEntryDTO {

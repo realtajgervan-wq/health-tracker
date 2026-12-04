@@ -98,6 +98,9 @@ export interface NormalizedFood {
   servingOptions: ServingOption[];
   defaultServingG: number;
   per100g: NutrientProfile;
+  /** The source's category (USDA food category, Open Food Facts category
+   *  tags), for the food icon. Absent/null when the source has none. */
+  category?: string | null;
 }
 
 /**

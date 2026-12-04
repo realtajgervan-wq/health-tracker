@@ -42,6 +42,7 @@ export async function cacheFood(
     // interfaces don't carry; the array is JSON-safe by construction.
     servingOptions: food.servingOptions as unknown as Prisma.InputJsonValue,
     defaultServingG: food.defaultServingG,
+    category: food.category ?? null,
   };
 
   const row = await prisma.food.upsert({
@@ -105,5 +106,6 @@ export async function getCachedFood(
       row.servingOptions as unknown as NormalizedFood["servingOptions"],
     defaultServingG: row.defaultServingG,
     per100g: profile,
+    category: row.category,
   };
 }
