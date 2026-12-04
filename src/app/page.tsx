@@ -7,6 +7,11 @@
 // strip (tap a pip to view that day), the day's meal timeline, contributors
 // (micros), Weekly Wrapped and the optional weigh-in. Goals are edited on
 // /goals; its mutations invalidate ["goal"], so target changes show up here.
+//
+// Reward moments (DESIGN-v2 §Reward moments): useDayMoments fires today's
+// macro hits, Day locked and Week complete through the RewardProvider queue
+// (once per (date, type), even when the day was locked on /log first), and
+// useLastSeen shows the quiet "+32 g protein" chip after any log.
 
 import { useState, type CSSProperties } from "react";
 import { dayLabel, todayLocal } from "@/lib/date";
@@ -25,7 +30,9 @@ import { HeroRing } from "@/components/home/HeroRing";
 import { MacroPills } from "@/components/home/MacroPills";
 import { useScrollDepth } from "@/components/home/useScrollDepth";
 import { OneBigThing } from "@/components/home/OneBigThing";
-import { WeekStrip } from "@/components/home/WeekStrip";
+import { WeekStrip, useWeekStatus } from "@/components/home/WeekStrip";
+import { useDayMoments } from "@/components/home/useDayMoments";
+import { useLastSeen } from "@/components/home/useLastSeen";
 import { DayTimeline } from "@/components/home/DayTimeline";
 import { Contributors } from "@/components/home/Contributors";
 import { emphasizedKeys } from "@/lib/goals/presets";
@@ -66,6 +73,24 @@ export default function DashboardPage() {
   const locked = isDayLocked(totals, targets);
   const isToday = date === today;
   const loaded = !!score && !!targets;
+  // Moments and the delta chip only read settled numbers: the day's log has
+  // arrived and isn't mid-refetch (no zeros while loading, no stale cache).
+  const settled = loaded && day.data !== undefined && !day.isFetching;
+
+  const week = useWeekStatus(today);
+  const moments = useDayMoments({
+    date,
+    today,
+    totals,
+    macroTargets: targets,
+    loaded: settled,
+    week: {
+      allLogged: week.allLogged,
+      weekStart: week.weekStart,
+      loaded: !week.isLoading && !week.isError,
+    },
+  });
+  const chip = useLastSeen({ date, totals, targets, loaded: settled });
 
   return (
     // Clips horizontally at the viewport so the aura can bleed to the screen
@@ -105,6 +130,8 @@ export default function DashboardPage() {
                     consumed={totals.energy_kcal ?? 0}
                     target={targets.kcal}
                     locked={locked}
+                    lockMoment={moments.dayLocked?.id ?? null}
+                    chip={chip}
                   />
                 </div>
               </div>
@@ -115,6 +142,7 @@ export default function DashboardPage() {
                   carbs: { value: totals.carbs_g ?? 0, target: targets.carbs_g },
                   fat: { value: totals.fat_g ?? 0, target: targets.fat_g },
                 }}
+                pulse={moments.pulse}
               />
             </section>
 

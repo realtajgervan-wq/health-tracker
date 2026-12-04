@@ -188,8 +188,10 @@ src/components/motion/
   `celebrate(key)` is a no-op if the key is already in the ledger, and it writes the key **when
   enqueued**, so a reload mid-animation can't replay it. Deleting an entry and re-crossing the line
   doesn't replay either. The ledger prunes keys older than 21 days. Moments fire only for
-  `date === today` and only on a *rising edge* observed in this session after data has loaded, so
-  opening an already-locked past day shows the static locked state with no celebration. If
+  `date === today`, once the day's data has loaded and settled, whenever the condition holds and
+  the key isn't in the ledger yet (not only on a rising edge: arriving on a today that was already
+  locked on /log still plays it once). Past days never fire, so opening an already-locked past day
+  shows the static locked state with no celebration. If
   localStorage throws (private mode), the ledger falls back to in-memory for the session.
 - **Delta chip regardless of where logging happened.** The Today page keeps the last-seen totals
   per date in `sessionStorage`. On return from `/log`, the hero counts up *from* the last-seen

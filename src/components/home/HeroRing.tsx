@@ -15,7 +15,10 @@ import {
   segments,
   tick,
 } from "./ringGeometry";
+import { LockSweep, LockWord, type RingGeometry } from "./DayLockedMoment";
+import { DeltaChip, type DeltaChipData } from "./DeltaChip";
 import s from "./home.module.css";
+import m from "./moments.module.css";
 
 // The calorie hero (DESIGN-v2 §Home screen graphics, item 3; PLAN §2
 // Techniques). A 270° dial open at the bottom, built as layers:
@@ -30,6 +33,12 @@ const T = 16; // arc thickness
 const C = SIZE / 2;
 const R = 116; // arc centerline radius
 const DISC = 2 * (R - T / 2 - 12); // frosted disc diameter
+const MOUTH_TOP = C + R * 0.8 + 4; // "558 to go" row
+/** The delta chip rises in the disc's lower band, under "of 2,400": the
+ *  number that changed sits right above it, and the mouth-to-pills gap is too
+ *  tight to hold a chip without touching "to go" or the pills. */
+const CHIP_TOP = C + 64;
+const GEOMETRY: RingGeometry = { size: SIZE, cx: C, cy: C, r: R };
 
 const DEEP = "#0e8c86"; // deep teal at the start of the sweep
 const BRIGHT = "#5ffbf1"; // bright aqua at the end
@@ -75,6 +84,12 @@ export interface HeroRingProps {
   center?: ReactNode;
   /** A pointer-events:none layer over the whole ring (particles, sweeps). */
   overlay?: ReactNode;
+  /** The Day-locked moment is playing: its id (restarts the parts), else null.
+   *  Sweep along the arc, sparks from the target tick, and "DAY LOCKED" in
+   *  the center while the readout steps aside. Static under reduced motion. */
+  lockMoment?: number | null;
+  /** Quiet log feedback ("+32 g protein") rising under the readout. */
+  chip?: DeltaChipData | null;
   className?: string;
 }
 
@@ -84,6 +99,8 @@ export function HeroRing({
   locked = false,
   center,
   overlay,
+  lockMoment = null,
+  chip = null,
   className = "",
 }: HeroRingProps) {
   const pct = target > 0 ? Math.max(consumed, 0) / target : 0;
@@ -110,14 +127,28 @@ export function HeroRing({
       <Dial pct={pct} over={over} locked={locked} />
 
       <div className={`glass-blur ${s.disc}`} style={{ width: DISC, height: DISC }}>
-        {center ?? <Readout consumed={consumed} target={target} />}
+        {center ?? (
+          // The readout stays mounted through the moment (a remount would
+          // restart its count-up from 0); it only steps aside, by opacity.
+          <div className={m.readoutSlot} data-moment={lockMoment !== null}>
+            <Readout consumed={consumed} target={target} />
+          </div>
+        )}
+        {lockMoment !== null && <LockWord key={lockMoment} />}
       </div>
 
-      <div className={s.mouth} style={{ top: C + R * 0.8 + 4 }}>
+      <div className={s.mouth} style={{ top: MOUTH_TOP }}>
         <Mouth over={over} inWindow={inWindow} left={left} overBy={overBy} />
       </div>
 
-      {overlay && <div className={s.overlay}>{overlay}</div>}
+      {(overlay || lockMoment !== null || chip) && (
+        <div className={s.overlay}>
+          {lockMoment !== null && <LockSweep key={lockMoment} geometry={GEOMETRY} fill={pct} />}
+          {/* The lock word owns that spot during the moment. */}
+          {lockMoment === null && <DeltaChip chip={chip} top={CHIP_TOP} />}
+          {overlay}
+        </div>
+      )}
     </div>
   );
 }

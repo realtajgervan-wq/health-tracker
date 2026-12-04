@@ -248,16 +248,20 @@
   opacity: 0;
 }
 
+/* Macro hit (slice 5): one pulse, never replayed (the ledger sees to that).
+ * ~300ms up, then a long soft fade. Opacity only. */
 .pillGlow[data-pulse="true"] {
-  animation: pill-pulse 900ms var(--ease-out) 1;
+  animation: pill-pulse 1100ms 1;
 }
 
 @keyframes pill-pulse {
   0% {
     opacity: 0;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
   }
-  30% {
+  27% {
     opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
   100% {
     opacity: 0;
@@ -268,6 +272,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .breath {
+    animation: none;
+  }
+
+  /* The static "Met ✓" label is the whole macro-hit moment here. */
+  .pillGlow[data-pulse="true"] {
     animation: none;
   }
 

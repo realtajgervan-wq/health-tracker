@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, todayLocal } from "@/lib/date";
 import { api } from "@/lib/fetch-json";
@@ -16,8 +16,10 @@ import {
 } from "@/lib/rewards/week";
 import { useGoal } from "@/components/dashboard/hooks";
 import { useDayLog } from "@/components/log/hooks";
+import { useActiveCelebration } from "@/components/motion/RewardProvider";
 import { useReducedMotion } from "@/components/motion/useReducedMotion";
 import s from "./feed.module.css";
+import m from "./moments.module.css";
 
 // Week strip (DESIGN-v2 §Reward moments item 4): seven pips Mon-Sun (empty
 // dot, logged ring, locked glow), "N of 7 days locked" and the logging streak.
@@ -142,6 +144,11 @@ export function WeekStrip({
 }) {
   const week = useWeekStatus(today);
   const reduced = useReducedMotion();
+  // Week complete (slice 5): while the moment plays, the pips glow once in
+  // sequence (≤1.6s). Static afterwards and under reduced motion.
+  const active = useActiveCelebration();
+  const weekMoment = active?.type === "week-complete" && !reduced ? active.id : null;
+  const complete = !week.isLoading && week.allLogged;
 
   return (
     <section aria-labelledby="week-strip-title" className={`glass p-4 ${className}`}>
@@ -150,6 +157,7 @@ export function WeekStrip({
           <h2 id="week-strip-title" className="text-body font-medium text-text">
             This week
           </h2>
+          {complete && <p className="mt-0.5 text-label text-accent">Week complete</p>}
           {week.streak >= 2 && (
             <p className="num mt-0.5 text-label text-text-muted">
               Logging streak ·{" "}
@@ -171,7 +179,7 @@ export function WeekStrip({
       </div>
 
       <ul className="mt-2 flex justify-between">
-        {week.pips.map((pip) => (
+        {week.pips.map((pip, i) => (
           <li key={pip.date}>
             <button
               type="button"
@@ -196,6 +204,13 @@ export function WeekStrip({
               <span aria-hidden className={s.pipSlot}>
                 {pip.isToday && <span className={s.halo} />}
                 {pip.isToday && !reduced && <span className={s.pulse} />}
+                {weekMoment !== null && (
+                  <span
+                    key={weekMoment}
+                    className={m.weekGlow}
+                    style={{ "--i": i } as CSSProperties}
+                  />
+                )}
                 <span
                   className={s.pip}
                   data-state={week.isLoading && !pip.isFuture ? "empty" : pip.state}

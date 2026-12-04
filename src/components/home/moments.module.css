@@ -1,0 +1,262 @@
+/*
+ * Reward moments on the home screen (DESIGN-v2 §Reward moments, PLAN §4).
+ * Every moment is <= 2s, sits under pointer-events:none and animates
+ * transform/opacity only. One documented exception, like the arc tween: the
+ * Day-locked light sweep animates stroke-dashoffset on ONE thin path for
+ * 700ms. Under reduced motion nothing here moves: the moments render nothing
+ * and the static locked state shows immediately.
+ */
+
+/* ------------------------------------------------------- day locked: sweep */
+
+/* A bright short dash travels the completed arc, start to finish. The path
+ * spans only the completed arc (pathLength 100, dasharray "L 200"), so the
+ * keyframes are constant: dashoffset L (dash just before the start) to -100
+ * (just past the end). */
+.sweepSvg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sweep {
+  opacity: 0;
+  animation: lock-sweep var(--dur-arc) cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+@keyframes lock-sweep {
+  0% {
+    stroke-dashoffset: 12;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------- day locked: particles */
+
+/* ~12 small sparks burst from the target tick. Each is placed at the origin
+ * and pushed out along its own angle (--a) by --d: rotate + translate +
+ * scale, plus opacity. Mounted for the burst only. */
+.particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 9999px;
+  background: radial-gradient(circle, #ffffff 0%, #ffffff 30%, var(--c) 70%);
+  box-shadow: 0 0 6px 1px var(--c);
+  opacity: 0;
+  /* Linear timing with hand-placed stops: the travel decelerates while the
+   * opacity holds, then fades (one easing per segment would kill the
+   * opacity almost at once). */
+  animation: particle-burst var(--dur) linear var(--delay) both;
+}
+
+@keyframes particle-burst {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) scale(1);
+  }
+  8% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(calc(var(--d) * -0.34)) scale(1);
+  }
+  30% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(calc(var(--d) * -0.7)) scale(0.9);
+  }
+  62% {
+    opacity: 0.7;
+    transform: rotate(var(--a)) translateY(calc(var(--d) * -0.9)) scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(0.4);
+  }
+}
+
+/* ------------------------------------------------- day locked: center word */
+
+/* The readout steps aside for --dur-moment while "DAY LOCKED" holds the
+ * center, then returns. The readout stays MOUNTED (so its count-up doesn't
+ * restart from 0); only its opacity dips. */
+.readoutSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.readoutSlot[data-moment="true"] {
+  animation: readout-step-aside var(--dur-moment) var(--ease-out) 1;
+}
+
+@keyframes readout-step-aside {
+  0% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0;
+  }
+  86% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.lockWord {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+  opacity: 0;
+  animation: lock-word var(--dur-moment) var(--ease-out) both;
+}
+
+@keyframes lock-word {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* A short lit hairline under the word: accent into indigo. Static. */
+.lockRule {
+  width: 44px;
+  height: 1px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, var(--color-accent), var(--color-protein), transparent);
+}
+
+/* ------------------------------------------------------------- delta chip */
+
+/* Quiet log feedback: rises ~12px and fades over ~1.2s. Not queued. */
+.chipSlot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--hue) 34%, transparent);
+  background: color-mix(in srgb, var(--hue) 12%, rgb(9 12 18 / 0.7));
+  color: var(--hue);
+  white-space: nowrap;
+  opacity: 0;
+  animation: chip-rise 1200ms var(--ease-out) both;
+}
+
+@keyframes chip-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  18% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+/* ------------------------------------------------------------ week complete */
+
+/* A single soft sequential glow across the seven pips (--i = 0..6). */
+.weekGlow {
+  position: absolute;
+  inset: -7px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(45 230 214 / 0.75),
+    rgb(108 108 255 / 0.3) 60%,
+    transparent
+  );
+  pointer-events: none;
+  opacity: 0;
+  animation: week-glow 640ms var(--ease-out) calc(var(--i) * 110ms) both;
+}
+
+@keyframes week-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+
+/* ----------------------------------------------------------- preferences */
+
+/* Belt and braces: the components already render nothing under reduced
+ * motion; if one slips through it shows no motion. The chip is information,
+ * not motion: it simply shows (no rise, no fade) for its 1.2s, then unmounts.
+ * It must drop its animation here, because globals.css collapses every
+ * animation to 0.01ms under reduced motion, which would jump straight to the
+ * faded-out final keyframe. */
+@media (prefers-reduced-motion: reduce) {
+  .sweepSvg,
+  .particles,
+  .lockWord,
+  .weekGlow {
+    display: none;
+  }
+
+  .readoutSlot[data-moment="true"] {
+    animation: none;
+  }
+
+  .chip {
+    animation: none;
+    opacity: 1;
+  }
+}
