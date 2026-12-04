@@ -171,7 +171,9 @@ export function Contributors({
       </p>
 
       {!hasEntries ? (
-        <p className="mt-1 text-label text-text-faint">Nothing logged {dayWord} yet.</p>
+        <p className="mt-1 text-label text-text-faint">
+          {isToday ? "Nothing logged today yet." : "Nothing logged this day."}
+        </p>
       ) : (
         score.coverage < 0.6 && (
           <p className="mt-1 text-label leading-relaxed text-text-faint">
@@ -241,7 +243,7 @@ export function Contributors({
         )
       )}
 
-      {hiddenCount > 0 && (
+      {hiddenCount > 0 && hasEntries && (
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}

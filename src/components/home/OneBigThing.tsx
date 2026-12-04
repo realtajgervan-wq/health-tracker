@@ -23,7 +23,6 @@ export function OneBigThing({
   return (
     <section
       aria-label={label}
-      aria-live="polite"
       data-locked={input.locked}
       className={`glass ${s.focus} px-5 py-5 ${className}`}
     >

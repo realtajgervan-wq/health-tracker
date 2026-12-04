@@ -13,7 +13,7 @@
 // (once per (date, type), even when the day was locked on /log first), and
 // useLastSeen shows the quiet "+32 g protein" chip after any log.
 
-import { useState, type CSSProperties } from "react";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import { dayLabel, todayLocal } from "@/lib/date";
 import { scaleProfile, sumProfiles } from "@/lib/food/scale";
 import { scoreDay, type DayScore } from "@/lib/goals/score";
@@ -38,6 +38,7 @@ import { Contributors } from "@/components/home/Contributors";
 import { emphasizedKeys } from "@/lib/goals/presets";
 import { WeighInPrompt } from "@/components/dashboard/WeighInPrompt";
 import { WeeklyWrappedButton } from "@/components/progress/WeeklyWrapped";
+import { LogAgainButton, canLogAgain } from "@/components/log/LogAgainButton";
 
 /** Aura tint: indigo once the day is locked, a faint amber when calories pass
  *  the Day-locked ceiling or a micro is over its ceiling (sodium), else teal. */
@@ -56,8 +57,29 @@ function auraStateFor(
   return "track";
 }
 
+// "Today" is decided on the client only. This route is prerendered at build
+// time, so reading the clock during SSR would bake the build day into the
+// HTML (a hydration mismatch on every later day, and the server's timezone
+// rather than the user's). The server renders the quiet loading shell.
+const noSubscribe = () => () => {};
+
 export default function DashboardPage() {
-  const [today] = useState(todayLocal);
+  const today = useSyncExternalStore(noSubscribe, todayLocal, () => null);
+  if (today === null) {
+    return (
+      <div className="flex w-full flex-1 flex-col overflow-x-clip">
+        <main className="mx-auto w-full max-w-md flex-1 px-4 pb-6">
+          <PageHeader label="Today" />
+          <p className="mt-8 text-center text-sm text-text-faint">Loading…</p>
+        </main>
+      </div>
+    );
+  }
+  // A new key past midnight starts the new day fresh.
+  return <Dashboard key={today} today={today} />;
+}
+
+function Dashboard({ today }: { today: string }) {
   const [date, setDate] = useState(today);
   const day = useDayLog(date);
   const goal = useGoal();
@@ -166,14 +188,20 @@ export default function DashboardPage() {
 
               <div className="boot-reveal" style={{ "--i": 3 } as CSSProperties}>
                 <DayTimeline
+                  key={date}
                   entries={entries}
                   date={date}
+                  isToday={isToday}
                   title={isToday ? "Today's meals" : "Meals"}
+                  rowAction={(entry) =>
+                    canLogAgain(entry.date) ? <LogAgainButton entry={entry} /> : null
+                  }
                 />
               </div>
 
               <div className="boot-reveal" style={{ "--i": 4 } as CSSProperties}>
                 <Contributors
+                  key={date}
                   score={score}
                   totals={totals}
                   hasEntries={entries.length > 0}

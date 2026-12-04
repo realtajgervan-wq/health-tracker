@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Repeat2 } from "lucide-react";
-import { todayLocal } from "@/lib/date";
+import { addDays, todayLocal } from "@/lib/date";
 import type { LogEntryDTO } from "@/lib/log/types";
 import { useAddEntry } from "./hooks";
 import s from "./log.module.css";
@@ -14,6 +14,12 @@ import s from "./log.module.css";
 // quiet feedback channel and log tick fire from useAddEntry.
 
 const STROKE = 1.75;
+
+/** "Log again" is offered for today's and yesterday's entries only. */
+export function canLogAgain(day: string): boolean {
+  const today = todayLocal();
+  return day === today || day === addDays(today, -1);
+}
 const DONE_MS = 1600;
 
 export function LogAgainButton({

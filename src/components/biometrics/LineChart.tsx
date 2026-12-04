@@ -362,12 +362,13 @@ export function LineChart({
             </>
           )}
 
-          {/* Latest point: the accent dot (weight gets only this accent). */}
+          {/* Latest point. Neutral charts (weight) use plain text colour: teal
+              means "on track" elsewhere, and weight is never judged. */}
           <circle
             cx={lastXY.x}
             cy={lastXY.y}
             r="7"
-            style={{ fill: neutral ? "var(--color-accent)" : hue }}
+            style={{ fill: neutral ? "var(--color-text)" : hue }}
             fillOpacity="0.18"
           />
           {partial ? (
@@ -384,7 +385,7 @@ export function LineChart({
               cx={lastXY.x}
               cy={lastXY.y}
               r="3.5"
-              style={{ fill: neutral ? "var(--color-accent)" : hue }}
+              style={{ fill: neutral ? "var(--color-text)" : hue }}
             />
           )}
 

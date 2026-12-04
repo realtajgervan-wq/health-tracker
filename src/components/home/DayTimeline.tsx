@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { scaleProfile } from "@/lib/food/scale";
 import type { LogEntryDTO } from "@/lib/log/types";
 import { fmt } from "@/components/log/format";
@@ -58,17 +58,26 @@ export interface DayTimelineProps {
    * row's trailing edge, OUTSIDE the row link (no nested interactives).
    */
   rowAction?: (entry: LogEntryDTO) => ReactNode;
+  /** Copy: "yet" only makes sense for today. */
+  isToday?: boolean;
   className?: string;
 }
+
+/** Rows shown before "Show N more": the newest few carry the day. */
+const CAP = 5;
 
 export function DayTimeline({
   entries,
   date,
   title = "Meals",
   rowAction,
+  isToday = true,
   className = "",
 }: DayTimelineProps) {
+  const [showAll, setShowAll] = useState(false);
   const newestFirst = [...entries].reverse();
+  const hiddenCount = Math.max(0, newestFirst.length - CAP);
+  const visible = showAll ? newestFirst : newestFirst.slice(0, CAP);
 
   return (
     <GlassCard as="section" aria-labelledby="day-timeline-title" className={className}>
@@ -85,18 +94,18 @@ export function DayTimeline({
 
       {newestFirst.length === 0 ? (
         <p className="mt-3 text-body text-text-muted">
-          No meals logged yet.{" "}
+          {isToday ? "No meals logged yet." : "No meals logged this day."}{" "}
           <Link
             href={`/log?date=${date}&add=1`}
             className="inline-flex min-h-11 items-center rounded-control font-medium text-accent hover:text-accent-press"
           >
-            Add your first.
+            {isToday ? "Add your first." : "Add one."}
           </Link>
         </p>
       ) : (
         <ol className={`${s.timeline} -mx-2 mt-2`}>
-          {newestFirst.length > 1 && <span aria-hidden className={s.rail} />}
-          {newestFirst.map((entry, i) => {
+          {visible.length > 1 && <span aria-hidden className={s.rail} />}
+          {visible.map((entry, i) => {
             const kcal = scaleProfile(entry.food.per100g, entry.gramsConsumed).energy_kcal;
             return (
               <li key={entry.id} className="flex items-center gap-1">
@@ -128,6 +137,17 @@ export function DayTimeline({
             );
           })}
         </ol>
+      )}
+
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          aria-expanded={showAll}
+          className="-mx-2 mt-1 inline-flex min-h-11 items-center rounded-control px-2 text-label font-medium text-accent hover:text-accent-press"
+        >
+          {showAll ? "Show fewer" : `Show ${hiddenCount} more`}
+        </button>
       )}
     </GlassCard>
   );

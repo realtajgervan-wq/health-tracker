@@ -83,15 +83,24 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
     setUnits(next);
   }
 
+  // Dirty = the form differs from what was last saved (or loaded), so the
+  // button reads "Saved" only while that's still true.
+  const payload = {
+    age: parsedAge,
+    sex: sex as Sex,
+    heightCm: Math.round(heightCm * 10) / 10,
+    activityLevel: activity as ActivityLevel,
+    units,
+  };
+  // Derived the same way as the payload (imperial heights round-trip through
+  // ft/in), so a freshly loaded profile is never "dirty".
+  const [savedKey, setSavedKey] = useState(() => (initial ? JSON.stringify(payload) : null));
+  const dirty = JSON.stringify(payload) !== savedKey;
+
   function submit() {
     if (!valid || save.isPending) return;
-    save.mutate({
-      age: parsedAge,
-      sex: sex as Sex,
-      heightCm: Math.round(heightCm * 10) / 10,
-      activityLevel: activity as ActivityLevel,
-      units,
-    });
+    const key = JSON.stringify(payload);
+    save.mutate(payload, { onSuccess: () => setSavedKey(key) });
   }
 
   return (
@@ -229,14 +238,11 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
       {save.isError && <ErrorNote className="mt-4">{save.error.message}</ErrorNote>}
       <Button
         onClick={submit}
-        disabled={!valid || save.isPending}
+        disabled={!valid || !dirty || save.isPending}
+        variant={dirty ? "primary" : "secondary"}
         className="mt-5 w-full"
       >
-        {save.isPending
-          ? "Saving…"
-          : save.isSuccess
-            ? "Saved ✓"
-            : "Save profile"}
+        {save.isPending ? "Saving…" : dirty ? "Save profile" : "Profile saved"}
       </Button>
     </GlassCard>
   );

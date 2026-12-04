@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { NutrientKey } from "@/lib/food/types";
 import type { MicroTargets } from "@/lib/goals/types";
 import { OVERRIDABLE_KEYS } from "@/lib/goals/parse";
@@ -46,6 +46,14 @@ function Row({
   onReset: () => void;
 }) {
   const [draft, setDraft] = useState(String(effective));
+  // The row keeps its identity across saves and resets (so focus survives);
+  // pick up a new saved value by adjusting state during render.
+  const [seen, setSeen] = useState(effective);
+  if (effective !== seen) {
+    setSeen(effective);
+    setDraft(String(effective));
+  }
+  const inputRef = useRef<HTMLInputElement>(null);
   const [label, unit] = labelFor(nutrientKey);
   const isCeiling = nutrientKey === "sodium_mg";
 
@@ -81,6 +89,7 @@ function Row({
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
         <input
+          ref={inputRef}
           type="number"
           inputMode="decimal"
           min={0}
@@ -97,7 +106,11 @@ function Row({
         {overridden ? (
           <button
             type="button"
-            onClick={onReset}
+            onClick={() => {
+              // The reset button disappears once reset: land on the value.
+              inputRef.current?.focus();
+              onReset();
+            }}
             aria-label={`Reset ${label} to default`}
             className="grid h-11 w-11 place-items-center rounded-full text-text-muted transition-colors duration-[var(--dur-micro)] hover:text-text active:bg-white/[0.06]"
           >
@@ -168,7 +181,7 @@ export function MicroTargetList({
           const fallback = isCeiling ? defaults[key]?.max : defaults[key]?.min;
           return (
             <Row
-              key={`${key}:${effective}:${overrides[key] !== undefined}`}
+              key={key}
               nutrientKey={key}
               effective={effective}
               fallback={fallback}

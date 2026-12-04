@@ -2,24 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { addDays, todayLocal } from "@/lib/date";
 import { scaleProfile } from "@/lib/food/scale";
 import type { LogEntryDTO } from "@/lib/log/types";
 import { useDeleteEntry, useUpdateEntry } from "./hooks";
 import { fmt, NUM_FIELD } from "./format";
 import { isFresh } from "./fresh";
 import { prefersReducedMotion } from "@/components/motion/useReducedMotion";
-import { LogAgainButton } from "./LogAgainButton";
+import { LogAgainButton, canLogAgain } from "./LogAgainButton";
 import s from "./log.module.css";
 
 // One logged food. Tap to expand: edit grams (recomputes) or delete. Entries
 // from today or yesterday also get a one-tap "Log again" (to today). A row
 // that was just added slides in once.
-
-function canLogAgain(day: string): boolean {
-  const today = todayLocal();
-  return day === today || day === addDays(today, -1);
-}
 
 export function EntryRow({
   entry,
