@@ -6,7 +6,7 @@
 import { useGoal } from "@/components/dashboard/hooks";
 import { useProfile } from "@/components/goals/hooks";
 import a from "@/components/ui/flow.module.css";
-import { GoalPlanner, type PlannerVariant } from "./GoalPlanner";
+import { Onboarding, type PlannerVariant } from "./Onboarding";
 
 export function PlannerPage({ variant }: { variant: PlannerVariant }) {
   const profile = useProfile();
@@ -29,7 +29,7 @@ export function PlannerPage({ variant }: { variant: PlannerVariant }) {
     );
   }
   return (
-    <GoalPlanner
+    <Onboarding
       variant={variant}
       initial={{ profile: profile.data.profile, latestWeightKg: profile.data.latestWeightKg, goal: goal.data }}
     />

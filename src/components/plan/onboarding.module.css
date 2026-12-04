@@ -1,0 +1,366 @@
+/*
+ * Onboarding (first run + "Update my goal"): one question per screen on the
+ * scenery, a thin progress line, a live plan preview at the top, the
+ * question and its controls anchored low where thumbs are. Screens slide in
+ * from the direction you're moving; everything is static under reduced
+ * motion.
+ */
+
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 12px) 24px 8px;
+  min-height: calc(100dvh - env(safe-area-inset-bottom) - 24px);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.progress {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.18);
+  overflow: hidden;
+}
+
+.progress > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  transform-origin: left center;
+  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- live preview dock ---------- */
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 9999px;
+  background: rgb(10 14 20 / 0.34);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
+}
+
+.spark {
+  flex: none;
+  animation: fadeIn 500ms ease-out both;
+}
+
+.ringSeg {
+  transition:
+    stroke-dasharray 900ms cubic-bezier(0.25, 0.8, 0.25, 1),
+    stroke-dashoffset 900ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* ---------- screens ---------- */
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 24px;
+}
+
+.inFwd {
+  animation: inFwd 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.inBack {
+  animation: inBack 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes inFwd {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes inBack {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.question {
+  font-size: 36px;
+  line-height: 1.06;
+  font-weight: 250;
+  letter-spacing: -0.025em;
+  color: #fff;
+  text-shadow: 0 6px 30px rgb(0 0 0 / 0.3);
+}
+
+.question:focus {
+  outline: none;
+}
+
+.hint {
+  margin-top: 10px;
+  max-width: 34ch;
+  font-size: 15px;
+  line-height: 1.45;
+  color: rgb(238 241 246 / 0.7);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
+}
+
+/* The answer reflected back: appears (and re-appears) as it changes. */
+.reflect {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #fff;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.4);
+  animation: reflect 420ms ease-out both;
+}
+
+@keyframes reflect {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.controls {
+  margin-top: 24px;
+}
+
+/* ---------- name ---------- */
+.nameInput {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1.5px solid rgb(255 255 255 / 0.35);
+  border-radius: 0;
+  font-size: 30px;
+  font-weight: 300;
+  color: #fff;
+  background: transparent;
+  transition: border-color 150ms ease-out;
+}
+
+.nameInput::placeholder {
+  color: rgb(238 241 246 / 0.32);
+}
+
+.nameInput:focus {
+  outline: none;
+  border-color: #fff;
+}
+
+/* ---------- stepper ---------- */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 84px;
+  padding: 10px;
+  border-radius: 28px;
+  background: rgb(10 14 20 / 0.34);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
+}
+
+.stepperMd {
+  min-height: 68px;
+}
+
+.stepBtn {
+  display: grid;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 9999px;
+  color: #fff;
+  background: rgb(255 255 255 / 0.1);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    transform 120ms ease-out,
+    background-color 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+.stepBtn:active {
+  transform: scale(0.92);
+  background: rgb(255 255 255 / 0.18);
+}
+
+.stepBtn:disabled {
+  opacity: 0.3;
+}
+
+.stepValue {
+  min-width: 2ch;
+  max-width: 7ch;
+  padding: 0;
+  border: 0;
+  font-size: 48px;
+  font-weight: 250;
+  letter-spacing: -0.03em;
+  text-align: center;
+  color: #fff;
+  background: transparent;
+}
+
+.stepperMd .stepValue {
+  font-size: 36px;
+}
+
+.stepperSm {
+  min-height: 64px;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 22px;
+}
+
+.stepperSm .stepBtn {
+  width: 44px;
+  height: 44px;
+}
+
+.stepperSm .stepValue {
+  font-size: 30px;
+}
+
+.stepValue:focus {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 8px;
+  text-decoration-color: rgb(255 255 255 / 0.4);
+}
+
+/* ---------- choices ---------- */
+.choice {
+  min-height: 64px;
+}
+
+.chipBig {
+  min-width: 52px;
+  min-height: 52px;
+  justify-content: center;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- footer ---------- */
+.footer {
+  margin-top: 20px;
+}
+
+.secondary {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+/* ---------- reveal ---------- */
+.reveal > * {
+  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 140ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.ringStage {
+  display: grid;
+  place-items: center;
+  margin: 8px 0 4px;
+  animation: ringIn 900ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+@keyframes ringIn {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+/* ---------- summary ---------- */
+.rows {
+  border-radius: 22px;
+  background: rgb(10 14 20 / 0.34);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
+}
+
+.row {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  text-align: left;
+}
+
+.row + .row {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+.row:active {
+  background: rgb(255 255 255 / 0.04);
+}
+
+.resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: rgb(238 241 246 / 0.78);
+  animation: fadeIn 500ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress > span,
+  .ringSeg,
+  .stepBtn {
+    transition: none;
+  }
+  .inFwd,
+  .inBack,
+  .reflect,
+  .spark,
+  .reveal > *,
+  .ringStage,
+  .resume {
+    animation: none;
+  }
+}

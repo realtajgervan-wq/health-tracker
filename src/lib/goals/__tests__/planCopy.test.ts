@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BANNED } from "./banned";
 import { GAIN_PACE, GAIN_SLIDER, KG_PER_LB, LOSS_PACE, planTargets, type Experience, type MainGoal, type PlanInput } from "../plan";
 import {
   capNote,
@@ -34,10 +35,6 @@ const base: PlanInput = {
   maintenanceKcal: null,
 };
 const builder: PlanInput = { ...base, sex: "male", heightCm: 178, weightKg: 155 * KG_PER_LB, liftDays: 4, goal: "build", goalWeightKg: 170 * KG_PER_LB, pace: null };
-
-// Shame, loss framing and appearance promises the guardrails forbid.
-export const BANNED =
-  /\b(fail|failed|bad|guilt|cheat|ruin|lazy|blew|shame|should have|toned|shredded|ripped|bikini|beach body|look better|look great|flatter|slim down|fix your body|transform your body|dream body|burn off|earn your|you'll lose|you lost|lost progress|guaranteed?)\b/i;
 
 function allCopy(): string[] {
   const out: string[] = [ESTIMATE_NOTE, NOT_MEDICAL];
