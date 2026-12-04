@@ -16,28 +16,31 @@ import { todayLocal } from "@/lib/date";
 import {
   ADULT_AGE,
   editorBounds,
-  goalModeFor,
-  goalTypeFor,
+  GAIN_PACE,
+  LOSS_PACE,
   MAINTENANCE_RANGE,
-  PACE,
+  mainGoalForMode,
   planTargets,
-  presetFor,
-  storedRate,
-  type GoalType,
-  type LiftFreq,
-  type PaceId,
+  WEEKS_PER_MONTH,
+  type Experience,
+  type MainGoal,
   type PlanInput,
+  type ProteinBase,
 } from "@/lib/goals/plan";
 import {
   capNote,
-  durationWords,
   ESTIMATE_NOTE,
+  EXPERIENCE_LABEL,
   floorNote,
   fuelCard,
+  guidanceNote,
   issueNote,
+  leanShareWords,
   NOT_MEDICAL,
   paceCard,
   proteinCard,
+  rangeWords,
+  surplusWords,
 } from "@/lib/goals/planCopy";
 import type { ActivityLevel, GoalDTO, MacroTargets, ProfileDTO, Sex, UnitsPref } from "@/lib/goals/types";
 import { KG_PER_LB } from "@/lib/weight";
@@ -48,6 +51,8 @@ import a from "@/components/ui/flow.module.css";
 import p from "./plan.module.css";
 import { ProjectionChart } from "./ProjectionChart";
 import { TargetsEditor } from "./TargetsEditor";
+import { ProteinPicker } from "./ProteinPicker";
+import { WhySheet } from "./WhyNumbers";
 
 export type PlannerVariant = "first-run" | "update";
 
@@ -56,7 +61,10 @@ type Step = "about" | "body" | "activity" | "training" | "goal" | "pace" | "targ
 /** Per-device prefill for answers the server doesn't store (cleared on sign out). */
 const PREFILL_KEY = "ht:plan:inputs";
 interface Prefill {
-  lifts?: LiftFreq;
+  liftDays?: number;
+  experience?: Experience;
+  proteinBase?: ProteinBase | null;
+  proteinGPerLb?: number | null;
   maintenanceKcal?: number | null;
 }
 function readPrefill(): Prefill {
@@ -67,20 +75,16 @@ function readPrefill(): Prefill {
   }
 }
 
-const LIFT_OPTIONS: Array<[LiftFreq, string, string]> = [
-  ["none", "Not right now", "No regular resistance training"],
-  ["1-2", "1-2 days a week", "Some lifting or resistance work"],
-  ["3-4", "3-4 days a week", "A regular training routine"],
-  ["5+", "5+ days a week", "Training most days"],
+const EXPERIENCES = Object.keys(EXPERIENCE_LABEL) as Experience[];
+
+const GOAL_OPTIONS: Array<[MainGoal, string, string]> = [
+  ["build", "Build muscle", "Gain steadily alongside training"],
+  ["lose", "Lose fat", "A gradual, sustainable change"],
+  ["recomp", "Recomp", "Hold your weight while you train"],
+  ["track", "Just track", "Fuel the body you have"],
 ];
 
-const GOAL_OPTIONS: Array<[GoalType, string, string]> = [
-  ["lose", "Lose weight", "A gradual, sustainable change"],
-  ["maintain", "Maintain", "Fuel the body you have"],
-  ["gain", "Gain weight", "Build, ideally alongside training"],
-];
-
-const PACE_LABEL: Record<PaceId, string> = { slow: "Slow", moderate: "Moderate", fast: "Fast" };
+type Directional = "lose" | "build";
 
 function Rise({ i, children, className = "" }: { i: number; children: ReactNode; className?: string }) {
   return (
@@ -138,14 +142,21 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
   const [activity, setActivity] = useState<ActivityLevel | "">(prof?.activityLevel ?? "");
   const [ownOn, setOwnOn] = useState(prefill.maintenanceKcal != null);
   const [own, setOwn] = useState(prefill.maintenanceKcal != null ? String(prefill.maintenanceKcal) : "");
-  const [lifts, setLifts] = useState<LiftFreq | "">(prefill.lifts ?? "");
-  const [goal, setGoal] = useState<GoalType>(initial.goal ? goalTypeFor(initial.goal.mode) : "maintain");
+  const [liftDays, setLiftDays] = useState<number>(prefill.liftDays ?? 3);
+  const [experience, setExperience] = useState<Experience>(prefill.experience ?? "new");
+  const [proteinBase, setProteinBase] = useState<ProteinBase | null>(prefill.proteinBase ?? null);
+  const [proteinRate, setProteinRate] = useState<number | null>(prefill.proteinGPerLb ?? null);
+  const [whyOpen, setWhyOpen] = useState(false);
+  const [goal, setGoal] = useState<MainGoal>(initial.goal ? mainGoalForMode(initial.goal.mode) : "track");
   const [goalWeight, setGoalWeight] = useState(() =>
     initial.goal?.weightTargetKg == null ? "" : round1(imperial0 ? initial.goal.weightTargetKg / KG_PER_LB : initial.goal.weightTargetKg),
   );
-  const [pace, setPace] = useState<Record<"lose" | "gain", number>>(() => ({
-    lose: initial.goal?.mode === "cut" && initial.goal.targetRate ? initial.goal.targetRate : PACE.lose.presets.moderate,
-    gain: initial.goal?.mode === "lean_bulk" && initial.goal.targetRate ? initial.goal.targetRate : PACE.gain.presets.moderate,
+  const [pace, setPace] = useState<Record<Directional, number | null>>(() => ({
+    lose: initial.goal?.mode === "cut" && initial.goal.targetRate ? initial.goal.targetRate : null,
+    build:
+      initial.goal?.mode === "lean_bulk" && initial.goal.targetRate
+        ? Math.round(initial.goal.targetRate * WEEKS_PER_MONTH * 20) / 20
+        : null,
   }));
   const [edited, setEdited] = useState<{ key: string; targets: MacroTargets } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -168,7 +179,8 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
   const ownOk = !ownOn || (own !== "" && ownKcal >= MAINTENANCE_RANGE.min && ownKcal <= MAINTENANCE_RANGE.max);
   const goalWeightKg = goalWeight === "" ? null : toKg(goalWeight);
   const goalWeightOk = goalWeight === "" || (Number.isFinite(goalWeightKg) && (goalWeightKg as number) > 20 && (goalWeightKg as number) < 400);
-  const chosenGoal: GoalType = minor ? "maintain" : goal;
+  const chosenGoal: MainGoal = minor ? "track" : goal;
+  const directional = chosenGoal === "lose" || chosenGoal === "build";
 
   const input: PlanInput | null =
     ageOk && sex && heightOk && weightOk && activity
@@ -178,10 +190,13 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
           heightCm,
           weightKg,
           activityLevel: activity,
-          lifts: lifts || "none",
+          liftDays,
+          experience,
           goal: chosenGoal,
-          goalWeightKg: chosenGoal === "maintain" || !goalWeightOk ? null : goalWeightKg,
-          pacePct: chosenGoal === "maintain" ? null : pace[chosenGoal],
+          goalWeightKg: !directional || !goalWeightOk ? null : goalWeightKg,
+          pace: directional ? pace[chosenGoal] : null,
+          proteinBase,
+          proteinGPerLb: proteinRate,
           maintenanceKcal: ownOn && ownOk ? ownKcal : null,
         }
       : null;
@@ -190,7 +205,7 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
   const yours = edited && edited.key === recKey ? edited.targets : plan?.targets ?? null;
 
   // ---- steps ----
-  const needsPace = chosenGoal !== "maintain";
+  const needsPace = directional;
   const steps: Step[] = ["about", "body", "activity", "training", "goal", ...(needsPace ? (["pace"] as Step[]) : []), "targets"];
   const index = steps.indexOf(step);
   const blockingIssue =
@@ -206,9 +221,7 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
         ? heightOk && weightOk
         : step === "activity"
           ? activity !== "" && ownOk
-          : step === "training"
-            ? lifts !== ""
-            : !blockingIssue;
+          : !blockingIssue;
 
   function go(delta: number) {
     const next = steps[Math.min(Math.max(index + delta, 0), steps.length - 1)];
@@ -262,15 +275,21 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           macroTargets: yours,
-          mode: goalModeFor(plan.goal),
-          targetRate: storedRate(plan),
+          mode: plan.mode,
+          targetRate: plan.storedRate,
           weightTargetKg: plan.goalWeightKg == null ? null : Math.round(plan.goalWeightKg * 10) / 10,
         }),
       });
       try {
         localStorage.setItem(
           PREFILL_KEY,
-          JSON.stringify({ lifts: input.lifts, maintenanceKcal: input.maintenanceKcal } satisfies Prefill),
+          JSON.stringify({
+            liftDays,
+            experience,
+            proteinBase,
+            proteinGPerLb: proteinRate,
+            maintenanceKcal: input.maintenanceKcal,
+          } satisfies Prefill),
         );
       } catch {
         // storage blocked: prefill is a nicety
@@ -284,8 +303,20 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
   }
 
   const issue = plan ? issueNote(plan, units) : null;
-  const paceNow = chosenGoal === "maintain" ? 0 : pace[chosenGoal];
-  const pc = plan ? paceCard(plan.goal, paceNow) : null;
+  const pc = plan ? paceCard(plan) : null;
+  const paceNow = plan?.pace.value ?? 0;
+  const pacePresets: Array<[string, number]> =
+    chosenGoal === "build"
+      ? [
+          ["Slower", GAIN_PACE[experience].min],
+          ["Typical", GAIN_PACE[experience].default],
+          ["Faster", GAIN_PACE[experience].max],
+        ]
+      : [
+          ["Slow", LOSS_PACE.presets.slow],
+          ["Moderate", LOSS_PACE.presets.moderate],
+          ["Fast", LOSS_PACE.presets.fast],
+        ];
   const floor = plan ? floorNote(plan) : null;
 
   return (
@@ -493,24 +524,38 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
         {step === "training" && (
           <>
             <Rise i={0}>
-              <h1 className={a.title}>Do you lift weights?</h1>
-              <p className={a.lede}>Resistance training changes how much protein helps.</p>
+              <h1 className={a.title}>How do you train?</h1>
+              <p className={a.lede}>Resistance training changes how much protein helps and how fast muscle can grow.</p>
             </Rise>
-            <div role="radiogroup" aria-label="Lifting" className={`${a.form} !gap-2`}>
-              {LIFT_OPTIONS.map(([key, name, detail], i) => (
-                <Rise key={key} i={1 + i}>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={lifts === key}
-                    onClick={() => setLifts(key)}
-                    className={p.choice}
-                  >
-                    <span className="text-[16px] text-white">{name}</span>
-                    <span className="text-[13px] text-white/55">{detail}</span>
-                  </button>
+            <div className={a.form}>
+              <Rise i={1}>
+                <p className={a.label}>Lifting days a week</p>
+                <div role="radiogroup" aria-label="Lifting days a week" className={p.chips}>
+                  {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={liftDays === d}
+                      onClick={() => setLiftDays(d)}
+                      className={`${p.chip} num min-w-11 justify-center`}
+                    >
+                      {d === 6 ? "6+" : d}
+                    </button>
+                  ))}
+                </div>
+              </Rise>
+              {liftDays > 0 && (
+                <Rise i={2}>
+                  <p className={a.label}>How long have you been lifting consistently?</p>
+                  <Segmented
+                    label="Training experience"
+                    value={experience}
+                    options={EXPERIENCES.map((e) => [e, EXPERIENCE_LABEL[e]] as const)}
+                    onChange={setExperience}
+                  />
                 </Rise>
-              ))}
+              )}
             </div>
           </>
         )}
@@ -527,7 +572,7 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
                     type="button"
                     role="radio"
                     aria-checked={chosenGoal === key}
-                    disabled={minor && key !== "maintain"}
+                    disabled={minor && key !== "track"}
                     onClick={() => setGoal(key)}
                     className={p.choice}
                   >
@@ -545,7 +590,7 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
           </>
         )}
 
-        {step === "pace" && plan && chosenGoal !== "maintain" && (
+        {step === "pace" && plan && directional && (
           <>
             <Rise i={0}>
               <h1 className={a.title}>Your goal and pace</h1>
@@ -559,7 +604,7 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
                     inputMode="decimal"
                     value={goalWeight}
                     onChange={(e) => setGoalWeight(e.target.value)}
-                    placeholder={round1(fromKg(weightKg * (chosenGoal === "lose" ? 0.92 : 1.05)))}
+                    placeholder={round1(fromKg(weightKg * (chosenGoal === "lose" ? 0.92 : 1.08)))}
                     aria-label={`Goal weight in ${units === "imperial" ? "pounds" : "kilograms"}`}
                     className={`${a.input} num`}
                   />
@@ -583,37 +628,45 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
 
               <Rise i={2}>
                 <p className={a.label}>Pace</p>
-                <Segmented
-                  label="Pace"
-                  value={presetFor(chosenGoal, paceNow) ?? ""}
-                  options={(Object.keys(PACE_LABEL) as PaceId[]).map((id) => [id, PACE_LABEL[id]] as const)}
-                  onChange={(id) => setPace((v) => ({ ...v, [chosenGoal]: PACE[chosenGoal].presets[id] }))}
-                />
+                <div role="radiogroup" aria-label="Pace" className={p.chips}>
+                  {pacePresets.map(([label, v]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      role="radio"
+                      aria-checked={Math.abs(paceNow - v) < 0.001}
+                      onClick={() => setPace((cur) => ({ ...cur, [chosenGoal]: v }))}
+                      className={p.chip}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <input
                   type="range"
-                  min={PACE[chosenGoal].min}
-                  max={PACE[chosenGoal].max}
-                  step={PACE[chosenGoal].step}
+                  min={plan.pace.min}
+                  max={plan.pace.max}
+                  step={0.05}
                   value={paceNow}
                   onChange={(e) => setPace((v) => ({ ...v, [chosenGoal]: Number(e.target.value) }))}
-                  aria-label="Pace, percent of bodyweight per week"
-                  aria-valuetext={`${paceNow}% a week`}
+                  aria-label={`Pace, percent of bodyweight per ${plan.pace.unit}`}
+                  aria-valuetext={`${fmt(paceNow, 2)}% a ${plan.pace.unit}`}
                   className={`${p.slider} mt-2`}
-                  style={
-                    {
-                      "--fill": `${((paceNow - PACE[chosenGoal].min) / (PACE[chosenGoal].max - PACE[chosenGoal].min)) * 100}%`,
-                    } as CSSProperties
-                  }
+                  style={{ "--fill": `${((paceNow - plan.pace.min) / (plan.pace.max - plan.pace.min)) * 100}%` } as CSSProperties}
                 />
                 <p className="num flex justify-between text-[14px] text-white/80">
                   <span>
-                    {fmt(paceNow, 2)}% a week
+                    {fmt(paceNow, 2)}% a {plan.pace.unit}
                   </span>
                   <span className="text-white/60">
-                    about {fmt(fromKg(Math.abs(plan.kgPerWeek)), 2)} {wUnit} a week
+                    about {fmt(fromKg(Math.abs(plan.pace.kgPerWeek)), 2)} {wUnit} a week
                   </span>
                 </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-white/50">{capNote(chosenGoal)}</p>
+                {surplusWords(plan) && <p className="mt-1 text-[13px] text-white/70">{surplusWords(plan)}</p>}
+                {guidanceNote(plan, experience) && (
+                  <p className="mt-1 text-[12px] leading-relaxed text-white/55">{guidanceNote(plan, experience)}</p>
+                )}
+                <p className="mt-1 text-[12px] leading-relaxed text-white/50">{capNote(plan.goal)}</p>
               </Rise>
 
               {pc && (
@@ -627,14 +680,19 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
                 </Rise>
               )}
 
-              {plan.weeksToGoal != null && plan.projection.length > 1 && (
+              {plan.projection.length > 1 && (
                 <Rise i={5}>
                   <div className="mt-2">
-                    <p className="text-[22px] font-light text-white">{durationWords(plan.weeksToGoal)}</p>
+                    {plan.weeksRange && (
+                      <p className="text-[22px] font-light text-white">{rangeWords(plan.weeksRange)}</p>
+                    )}
+                    {leanShareWords(plan) && <p className="mt-1 text-[13px] leading-relaxed text-white/60">{leanShareWords(plan)}</p>}
                     <div className="mt-3">
                       <ProjectionChart
                         points={plan.projection}
+                        goalKg={plan.goalWeightKg}
                         weeksToGoal={plan.weeksToGoal}
+                        range={plan.weeksRange}
                         toDisplay={fromKg}
                         unit={wUnit}
                       />
@@ -652,7 +710,7 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
             <Rise i={0}>
               <h1 className={a.title}>Your daily targets</h1>
               <p className={a.lede}>
-                {plan.goal === "maintain"
+                {plan.goal === "maintain" || plan.goal === "recomp"
                   ? "Enough to fuel the body you have. Make them yours if you like."
                   : plan.goal === "lose"
                     ? "Built around your pace, with plenty of protein. Make them yours if you like."
@@ -667,14 +725,31 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
               <TargetsEditor
                 yours={yours}
                 recommended={plan.targets}
-                bounds={editorBounds(plan, weightKg)}
-                floor={plan.floor}
+                bounds={editorBounds(plan)}
+                floor={plan.energy.floor}
                 onChange={(t) => setEdited({ key: recKey, targets: t })}
               />
             </Rise>
             <div className="mt-6 space-y-2">
               <Rise i={3}>
-                <Card {...proteinCard(plan, input.lifts, units, weightKg)} />
+                <div className="py-2">
+                  <ProteinPicker
+                    plan={plan}
+                    units={units}
+                    hasGoalWeight={plan.goalWeightKg != null}
+                    onRate={(v) => {
+                      setProteinRate(v);
+                      setEdited(null);
+                    }}
+                    onBase={(b) => {
+                      setProteinBase(b);
+                      setEdited(null);
+                    }}
+                  />
+                </div>
+              </Rise>
+              <Rise i={3}>
+                <Card {...proteinCard(plan, units, liftDays)} />
               </Rise>
               <Rise i={4}>
                 <Card {...fuelCard(plan)} />
@@ -686,7 +761,15 @@ export function GoalPlanner({ variant, initial }: { variant: PlannerVariant; ini
               )}
             </div>
             <Rise i={6}>
-              <p className="mt-5 text-[12px] leading-relaxed text-white/45">{NOT_MEDICAL}</p>
+              <button
+                type="button"
+                onClick={() => setWhyOpen(true)}
+                className="mt-4 inline-flex min-h-11 items-center text-[15px] font-medium text-white/85 underline decoration-white/30 underline-offset-4 hover:text-white"
+              >
+                Why these numbers
+              </button>
+              <p className="mt-3 text-[12px] leading-relaxed text-white/45">{NOT_MEDICAL}</p>
+              <WhySheet open={whyOpen} onClose={() => setWhyOpen(false)} plan={plan} experience={experience} />
             </Rise>
           </>
         )}

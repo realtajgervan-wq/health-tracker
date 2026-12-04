@@ -76,3 +76,17 @@ describe("evidenceBasedProtein", () => {
     expect(evidenceBasedProtein(80, 128)).toBe(128);
   });
 });
+
+describe("proteinFloorWeightKg", () => {
+  it("uses current weight below BMI 30 or without a height", async () => {
+    const { proteinFloorWeightKg } = await import("../suggest");
+    expect(proteinFloorWeightKg(80, 180)).toBe(80);
+    expect(proteinFloorWeightKg(130, null)).toBe(130);
+  });
+  it("uses the weight at BMI 27 from BMI 30 up, so the planner, goal read and coach agree", async () => {
+    const { proteinFloorWeightKg, evidenceBasedProtein } = await import("../suggest");
+    expect(proteinFloorWeightKg(130, 175)).toBeCloseTo(27 * 1.75 * 1.75, 5);
+    expect(evidenceBasedProtein(130, 100, 175)).toBe(Math.round(1.6 * 27 * 1.75 * 1.75));
+    expect(evidenceBasedProtein(130, 100)).toBe(208);
+  });
+});
