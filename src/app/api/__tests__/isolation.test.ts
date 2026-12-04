@@ -68,6 +68,7 @@ import * as logIdRoute from "@/app/api/log/[id]/route";
 import * as recentRoute from "@/app/api/log/recent/route";
 import * as copyRoute from "@/app/api/log/copy/route";
 import * as moveRoute from "@/app/api/log/move/route";
+import * as quickRoute from "@/app/api/log/quick/route";
 import * as progressRoute from "@/app/api/progress/route";
 import * as goalsRoute from "@/app/api/goals/route";
 import * as profileRoute from "@/app/api/profile/route";
@@ -140,6 +141,7 @@ describe("every route needs a session", () => {
     ["GET /api/log/recent", () => recentRoute.GET(get("/api/log/recent"))],
     ["POST /api/log/copy", () => copyRoute.POST(send("/api/log/copy", "POST", {}))],
     ["POST /api/log/move", () => moveRoute.POST(send("/api/log/move", "POST", {}))],
+    ["POST /api/log/quick", () => quickRoute.POST(send("/api/log/quick", "POST", {}))],
     ["GET /api/progress", () => progressRoute.GET(get(`/api/progress?from=${DAY}&to=${DAY}`))],
     ["GET /api/goals", () => goalsRoute.GET()],
     ["PUT /api/goals", () => goalsRoute.PUT(send("/api/goals", "PUT", {}))],
@@ -351,6 +353,93 @@ describe("moving and copying entries", () => {
     const res = await copyRoute.POST(send("/api/log/copy", "POST", { ids: [e1.id, e2.id], loggedAt: "2026-12-05T09:00" }));
     const { entries } = await json<{ entries: Entry[] }>(res);
     expect(entries.map((e) => e.loggedAt)).toEqual(["2026-12-05T09:00", "2026-12-05T09:20"]);
+  });
+});
+
+describe("quick add", () => {
+  type Entry = { id: string; gramsConsumed: number; food: { id: string; source: string; name: string; per100g: Record<string, number | null> } };
+  const quick = async (body: Record<string, unknown>) =>
+    quickRoute.POST(send("/api/log/quick", "POST", { date: DAY, loggedAt: `${DAY}T13:05`, ...body }));
+
+  it("logs typed calories as a private, hidden food with micros unknown", async () => {
+    as(A);
+    const res = await quick({ kcal: 650, protein_g: 35, carbs_g: 70, fat_g: 22, name: "Burrito bowl" });
+    expect(res.status).toBe(201);
+    const { entry } = await json<{ entry: Entry }>(res);
+    expect(entry.food).toMatchObject({ source: "quick", name: "Burrito bowl" });
+    expect(entry.food.per100g).toMatchObject({ energy_kcal: 650, protein_g: 35, vitamin_c_mg: null, iron_mg: null });
+    expect(entry.gramsConsumed).toBe(100);
+    expect(h.db.tables.food.find((f) => f.id === entry.food.id)?.ownerId).toBe(A);
+
+    // Not in search, not a Recent chip, not editable as a custom food.
+    const search = await json<{ foods: unknown[] }>(await searchRoute.GET(get("/api/foods/search?q=burrito")));
+    expect(search.foods).toEqual([]);
+    const recent = await json<{ recent: unknown[] }>(await recentRoute.GET(get("/api/log/recent")));
+    expect(recent.recent).toEqual([]);
+    const asCustom = await customIdRoute.PATCH(
+      send(`/api/foods/custom/${entry.food.id}`, "PATCH", CUSTOM),
+      ctx({ id: entry.food.id }),
+    );
+    expect(asCustom.status).toBe(404);
+  });
+
+  it("B can't log, re-type, move, copy or delete A's quick add", async () => {
+    as(A);
+    const { entry } = await json<{ entry: Entry }>(await quick({ kcal: 300 }));
+
+    as(B);
+    const log = await logRoute.POST(send("/api/log", "POST", { date: DAY, loggedAt: `${DAY}T13:00`, foodId: entry.food.id, gramsConsumed: 100 }));
+    expect(log.status).toBe(400);
+    const retype = await logIdRoute.PATCH(send(`/api/log/${entry.id}`, "PATCH", { quick: { kcal: 1 } }), ctx({ id: entry.id }));
+    expect(retype.status).toBe(404);
+    const copy = await copyRoute.POST(send("/api/log/copy", "POST", { ids: [entry.id], loggedAt: `${DAY}T18:00` }));
+    expect(copy.status).toBe(404);
+    const del = await logIdRoute.DELETE(send(`/api/log/${entry.id}`, "DELETE"), ctx({ id: entry.id }));
+    expect(del.status).toBe(404);
+
+    expect(h.db.tables.logEntry).toHaveLength(1);
+    expect(h.db.tables.nutrientProfile.find((p) => p.foodId === entry.food.id)?.energy_kcal).toBe(300);
+  });
+
+  it("re-typing gives the entry a fresh food; copies keep theirs; the last delete cleans up", async () => {
+    as(A);
+    const { entry } = await json<{ entry: Entry }>(await quick({ kcal: 300, protein_g: 20 }));
+    const copied = await json<{ entries: Entry[] }>(
+      await copyRoute.POST(send("/api/log/copy", "POST", { ids: [entry.id], loggedAt: "2026-12-05T13:05" })),
+    );
+    expect(copied.entries[0].food.id).toBe(entry.food.id);
+
+    const retyped = await json<{ entry: Entry }>(
+      await logIdRoute.PATCH(send(`/api/log/${entry.id}`, "PATCH", { quick: { kcal: 420, protein_g: 30, name: "Bigger" } }), ctx({ id: entry.id })),
+    );
+    expect(retyped.entry.food.id).not.toBe(entry.food.id);
+    expect(retyped.entry.food.per100g.energy_kcal).toBe(420);
+    // The copy still points at the old food, which therefore survives.
+    expect(h.db.tables.food.some((f) => f.id === entry.food.id)).toBe(true);
+
+    // Grams don't apply to a quick add; calories don't apply to a normal food.
+    const grams = await logIdRoute.PATCH(send(`/api/log/${entry.id}`, "PATCH", { gramsConsumed: 50 }), ctx({ id: entry.id }));
+    expect(grams.status).toBe(400);
+    const shared = await seedSharedFood();
+    const normal = await json<{ entry: Entry }>(
+      await logRoute.POST(send("/api/log", "POST", { date: DAY, loggedAt: `${DAY}T09:00`, foodId: shared, gramsConsumed: 100 })),
+    );
+    const typed = await logIdRoute.PATCH(send(`/api/log/${normal.entry.id}`, "PATCH", { quick: { kcal: 5 } }), ctx({ id: normal.entry.id }));
+    expect(typed.status).toBe(400);
+
+    // Deleting the copy (last user of the old food) removes that food.
+    await logIdRoute.DELETE(send(`/api/log/${copied.entries[0].id}`, "DELETE"), ctx({ id: copied.entries[0].id }));
+    expect(h.db.tables.food.some((f) => f.id === entry.food.id)).toBe(false);
+    await logIdRoute.DELETE(send(`/api/log/${entry.id}`, "DELETE"), ctx({ id: entry.id }));
+    expect(h.db.tables.food.filter((f) => f.source === "quick")).toHaveLength(0);
+    // Shared foods are never cleaned up.
+    expect(h.db.tables.food.some((f) => f.id === shared)).toBe(true);
+  });
+
+  it("rejects a quick add without calories or with a bad time", async () => {
+    as(A);
+    expect((await quick({ protein_g: 10, kcal: undefined })).status).toBe(400);
+    expect((await quick({ kcal: 100, loggedAt: "2026-12-05T13:05" })).status).toBe(400);
   });
 });
 

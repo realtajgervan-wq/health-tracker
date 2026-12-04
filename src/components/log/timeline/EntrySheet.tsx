@@ -14,6 +14,7 @@ import { useAddEntry, useCopyEntries, useDeleteEntry, useUpdateEntry } from "@/c
 import { canLogAgain } from "@/components/log/LogAgainButton";
 import { useAddFlow } from "@/components/log/AddFlow";
 import { DayTimePicker, TimeField } from "@/components/log/when";
+import { draftFrom, draftValues, QuickFields, type QuickDraft } from "@/components/log/QuickAdd";
 
 // One logged food: change the amount or the time, move it (another time or
 // day), copy it (to another time or day), log it again now, or delete it.
@@ -49,6 +50,11 @@ function EntryBody({ entry, onClose }: { entry: LogEntryDTO; onClose: () => void
   const [time, setTime] = useState(entry.loggedAt);
   const [target, setTarget] = useState(entry.loggedAt);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const isQuick = entry.food.source === "quick";
+  const [quickStart] = useState(() => draftFrom(entry));
+  const [quick, setQuick] = useState<QuickDraft>(quickStart);
+  const quickValues = isQuick ? draftValues(quick) : null;
+  const quickDirty = isQuick && JSON.stringify(quick) !== JSON.stringify(quickStart);
 
   const update = useUpdateEntry();
   const copy = useCopyEntries();
@@ -59,16 +65,19 @@ function EntryBody({ entry, onClose }: { entry: LogEntryDTO; onClose: () => void
 
   const parsed = Number(grams);
   const gramsValid = Number.isFinite(parsed) && parsed > 0;
-  const dirty = (gramsValid && parsed !== entry.gramsConsumed) || time !== entry.loggedAt;
+  const dirty =
+    (!isQuick && gramsValid && parsed !== entry.gramsConsumed) || time !== entry.loggedAt || quickDirty;
+  const canSave = isQuick ? quickValues !== null : gramsValid;
   const scaled = scaleProfile(entry.food.per100g, gramsValid ? parsed : entry.gramsConsumed);
 
   function save() {
-    if (!dirty || !gramsValid) return;
+    if (!dirty || !canSave) return;
     update.mutate(
       {
         entry,
-        ...(parsed !== entry.gramsConsumed && { gramsConsumed: parsed }),
+        ...(!isQuick && parsed !== entry.gramsConsumed && { gramsConsumed: parsed }),
         ...(time !== entry.loggedAt && { loggedAt: time }),
+        ...(quickDirty && quickValues && { quick: quickValues }),
       },
       { onSuccess: onClose },
     );
@@ -130,7 +139,7 @@ function EntryBody({ entry, onClose }: { entry: LogEntryDTO; onClose: () => void
   return (
     <div className="pb-1">
       <div className="flex items-center gap-3">
-        <FoodIcon size={44} />
+        <FoodIcon food={entry.food} size={44} />
         <p className="num min-w-0 text-[14px] leading-snug text-white/60">
           {entry.food.brand && <span className="block truncate text-white/45">{entry.food.brand}</span>}
           {fmt(scaled.energy_kcal === null ? null : Math.round(scaled.energy_kcal))} kcal ·{" "}
@@ -138,49 +147,55 @@ function EntryBody({ entry, onClose }: { entry: LogEntryDTO; onClose: () => void
         </p>
       </div>
 
-      <Section label="Amount">
-        {entry.food.servingOptions.length > 0 && (
-          <div className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
-            {entry.food.servingOptions.map((o) => {
-              const on = parsed === o.grams;
-              return (
-                <button
-                  key={o.label}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setGrams(String(o.grams))}
-                  className={`min-h-11 shrink-0 rounded-full px-4 text-[14px] transition-colors duration-[var(--dur-micro)] ${
-                    on ? "bg-white/[0.16] text-white" : "bg-white/[0.05] text-white/70 hover:text-white"
-                  }`}
-                >
-                  {o.label}
-                  {!/\d\s*g\b/.test(o.label) && <span className="num ml-1.5 text-white/50">{fmt(o.grams)} g</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <label className="flex items-center gap-3">
-          <input
-            type="number"
-            inputMode="decimal"
-            min={1}
-            value={grams}
-            onChange={(e) => setGrams(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && save()}
-            aria-label={`Grams of ${entry.food.name}`}
-            className="num h-11 w-28 rounded-control bg-white/[0.06] px-3.5 text-[16px] text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-          />
-          <span className="text-[13px] text-white/50">grams</span>
-        </label>
-      </Section>
+      {isQuick ? (
+        <div className="mt-6">
+          <QuickFields draft={quick} onChange={setQuick} onSubmit={save} />
+        </div>
+      ) : (
+        <Section label="Amount">
+          {entry.food.servingOptions.length > 0 && (
+            <div className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+              {entry.food.servingOptions.map((o) => {
+                const on = parsed === o.grams;
+                return (
+                  <button
+                    key={o.label}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setGrams(String(o.grams))}
+                    className={`min-h-11 shrink-0 rounded-full px-4 text-[14px] transition-colors duration-[var(--dur-micro)] ${
+                      on ? "bg-white/[0.16] text-white" : "bg-white/[0.05] text-white/70 hover:text-white"
+                    }`}
+                  >
+                    {o.label}
+                    {!/\d\s*g\b/.test(o.label) && <span className="num ml-1.5 text-white/50">{fmt(o.grams)} g</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <label className="flex items-center gap-3">
+            <input
+              type="number"
+              inputMode="decimal"
+              min={1}
+              value={grams}
+              onChange={(e) => setGrams(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && save()}
+              aria-label={`Grams of ${entry.food.name}`}
+              className="num h-11 w-28 rounded-control bg-white/[0.06] px-3.5 text-[16px] text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+            />
+            <span className="text-[13px] text-white/50">grams</span>
+          </label>
+        </Section>
+      )}
 
       <Section label="Time">
         <TimeField day={entry.date} value={time} onChange={setTime} />
       </Section>
 
       {dirty && (
-        <button type="button" onClick={save} disabled={busy || !gramsValid} className={`${tonalClass} mt-6 w-full`}>
+        <button type="button" onClick={save} disabled={busy || !canSave} className={`${tonalClass} mt-6 w-full`}>
           {update.isPending ? "Saving…" : "Save changes"}
         </button>
       )}

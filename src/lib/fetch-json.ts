@@ -9,7 +9,9 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error ?? `Request failed (${res.status})`);
+    throw Object.assign(new Error(body?.error ?? `Request failed (${res.status})`), {
+      status: res.status,
+    });
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }

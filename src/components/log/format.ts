@@ -52,5 +52,5 @@ export const FIELD = `min-h-11 rounded-control border border-line bg-white/[0.04
 /** FIELD for numbers: tabular figures, no browser spinners. */
 export const NUM_FIELD = `num ${FIELD} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`;
 
-/** Mono uppercase label (DESIGN-v2 type: 12px, tracked +0.08em). */
-export const LABEL = "font-mono text-label uppercase tracking-[0.08em] text-text-muted";
+/** Quiet sans label, sentence case (no mono caps: design-refs/ANALYSIS.md). */
+export const LABEL = "text-[13px] text-white/55";

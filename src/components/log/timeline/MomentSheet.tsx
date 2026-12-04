@@ -15,6 +15,7 @@ import { useCopyEntries, useMoveEntries } from "@/components/log/hooks";
 import { canLogAgain } from "@/components/log/LogAgainButton";
 import { useAddFlow } from "@/components/log/AddFlow";
 import { Action, destination, useLast, WhenView } from "./EntrySheet";
+import { entryDetail } from "./DayTimeline";
 
 // A whole eating moment: copy it to another day or time ("the same breakfast
 // tomorrow"), move it, or log it all again now. Copies keep the spacing
@@ -116,12 +117,10 @@ function MomentBody({ moment, onClose }: { moment: Moment<LogEntryDTO>; onClose:
           const kcal = scaleProfile(e.food.per100g, e.gramsConsumed).energy_kcal;
           return (
             <li key={e.id} className="flex min-h-14 items-center gap-3 px-2">
-              <FoodIcon size={32} />
+              <FoodIcon food={e.food} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] text-white">{e.food.name}</span>
-                <span className="num block text-[12px] text-white/45">
-                  {formatClock(e.loggedAt)} · {fmt(Math.round(e.gramsConsumed))} g
-                </span>
+                <span className="num block text-[12px] text-white/45">{entryDetail(e)}</span>
               </span>
               <span className="num text-[14px] text-white/70">{fmt(kcal === null ? null : Math.round(kcal))}</span>
             </li>

@@ -32,7 +32,7 @@ export function MacroPill({
   return (
     <div className={s.pill} style={{ "--hue": hue } as CSSProperties}>
       {/* dt before dd for valid markup; `order-last` puts the label below. */}
-      <dt className={`order-last font-mono text-micro uppercase tracking-[0.08em] ${s.pillLabel}`}>
+      <dt className={`order-last text-[12px] ${s.pillLabel}`}>
         {label}
       </dt>
       <dd className="num text-h2 font-medium leading-none text-text">

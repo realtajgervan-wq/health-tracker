@@ -1,26 +1,30 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { Camera, ChevronLeft, Rocket, ScanBarcode, Search, X } from "lucide-react";
 import type { CachedFood } from "@/lib/food";
 import { scaleProfile } from "@/lib/food/scale";
 import type { LogEntryDTO } from "@/lib/log/types";
 import { formatClock } from "@/lib/log/time";
 import { Button } from "@/components/ui/Button";
 import { CustomFoodForm } from "./CustomFoodForm";
-import { useAddEntry, useFoodSearch, useRecentFoods } from "./hooks";
+import { useAddEntry, useFoodSearch, useLabelReaderEnabled, useRecentFoods } from "./hooks";
+import { QuickAddStep } from "./QuickAdd";
+import { ScanStep } from "./ScanStep";
+import { FoodIcon } from "@/components/food/FoodIcon";
 import { FIELD, fmt, fmtMicro, LABEL, MICRO_LABELS, NUM_FIELD } from "./format";
 import { storedServing } from "./lastServing";
 import { HUE, MacroPill } from "./TotalsBar";
 import { defaultTimeFor, TimePill } from "./when";
 import s from "./log.module.css";
 
-// Add-food bottom sheet (DESIGN-v2 §Faster logging). Opens focused on search
-// with a row of Recent chips: one tap logs that food with its last serving at
-// the chosen time (default: now) and the page offers Undo. Search -> pick ->
-// serving (remembered) -> add is the full path. No meal to choose: the time
-// is all that's recorded. Custom foods
-// (SPEC §11): create from search, edit from the serving step.
+// The add sheet (+ from any screen). At the top, WHEN (defaults to now; one
+// tap opens the time wheel) and the ways to add: Search, Scan barcode, Quick
+// add, and Photo of label when the label reader is switched on. Below, Recent
+// chips: one tap logs that food with its last serving, and the page offers
+// Undo. Search -> pick -> serving (remembered) -> add is the full path. No
+// meal to choose: the time is all that's recorded. Custom foods (SPEC §11):
+// create from search, edit from the serving step.
 
 const STROKE = 1.75;
 const RECENT_CHIPS = 12;
@@ -39,6 +43,7 @@ export function AddFoodOverlay({
   onLogged?: (entry: LogEntryDTO) => void;
 }) {
   const [selected, setSelected] = useState<CachedFood | null>(null);
+  const [mode, setMode] = useState<"home" | "scan" | "quick">("home");
   const [form, setForm] = useState<
     { mode: "create"; initialName: string } | { mode: "edit" } | null
   >(null);
@@ -46,8 +51,9 @@ export function AddFoodOverlay({
   const [loggedAt, setLoggedAt] = useState(() => defaultTimeFor(date));
 
   function back() {
-    if (form) setForm(null); // create -> search, edit -> serving step
+    if (form) setForm(null); // create -> search/scan, edit -> serving step
     else if (selected) setSelected(null);
+    else if (mode !== "home") setMode("home");
     else onClose();
   }
 
@@ -114,7 +120,11 @@ export function AddFoodOverlay({
       : `Edit ${selected?.name}`
     : selected
       ? selected.name
-      : "Add food";
+      : mode === "scan"
+        ? "Scan barcode"
+        : mode === "quick"
+          ? "Quick add"
+          : "Add food";
 
   return (
     <>
@@ -128,7 +138,7 @@ export function AddFoodOverlay({
       >
         <div aria-hidden className={s.grabber} />
         <header className="flex items-center gap-1 px-3 pb-2 pt-2">
-          {form || selected ? (
+          {form || selected || mode !== "home" ? (
             <button
               type="button"
               onClick={back}
@@ -179,12 +189,17 @@ export function AddFoodOverlay({
             onAdded={added}
             onEdit={selected.source === "custom" ? () => setForm({ mode: "edit" }) : undefined}
           />
+        ) : mode === "scan" ? (
+          <ScanStep onFound={setSelected} onCreate={() => setForm({ mode: "create", initialName: "" })} />
+        ) : mode === "quick" ? (
+          <QuickAddStep loggedAt={loggedAt} onAdded={added} />
         ) : (
           <SearchStep
             loggedAt={loggedAt}
             onPick={setSelected}
             onAdded={added}
             onCreate={(initialName) => setForm({ mode: "create", initialName })}
+            onMode={setMode}
           />
         )}
       </div>
@@ -197,24 +212,19 @@ function SearchStep({
   onPick,
   onAdded,
   onCreate,
+  onMode,
 }: {
   loggedAt: string;
   onPick: (food: CachedFood) => void;
   onAdded: (entry: LogEntryDTO) => void;
   onCreate: (initialName: string) => void;
+  onMode: (mode: "scan" | "quick") => void;
 }) {
   const [input, setInput] = useState("");
   const { query, result } = useFoodSearch(input);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // `autoFocus` focuses during the commit of the tap that opened the sheet
-  // (inside the gesture, which iOS needs to raise the keyboard). This effect
-  // covers mounts where autoFocus doesn't apply (e.g. after hydration).
-  useEffect(() => {
-    if (document.activeElement !== inputRef.current) {
-      inputRef.current?.focus({ preventScroll: true });
-    }
-  }, []);
+  const labelEnabled = useLabelReaderEnabled();
+  // No autofocus: the sheet opens on its choices (search, scan, quick add,
+  // label) with the keyboard down, so none of them is hidden under it.
 
   const showRecent = input.trim().length < 2;
 
@@ -228,8 +238,6 @@ function SearchStep({
           className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
         />
         <input
-          ref={inputRef}
-          autoFocus
           type="search"
           enterKeyHint="search"
           autoComplete="off"
@@ -242,6 +250,26 @@ function SearchStep({
       </label>
 
       <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 ${s.safeBottom}`}>
+        {showRecent && (
+          <div role="group" aria-label="Other ways to add" className={`${s.options} -mx-1 mb-5`}>
+            <button type="button" onClick={() => onMode("scan")} className={s.option}>
+              <FoodIcon icon={ScanBarcode} size={44} />
+              Scan barcode
+            </button>
+            <button type="button" onClick={() => onMode("quick")} className={s.option}>
+              <FoodIcon icon={Rocket} food={{ name: "Quick add", source: "quick" }} size={44} />
+              Quick add
+            </button>
+            {labelEnabled && (
+              // The label-photo reader lives on its own branch; until it's
+              // merged in, this opens the custom food form to copy the label.
+              <button type="button" onClick={() => onCreate("")} className={s.option}>
+                <FoodIcon icon={Camera} size={44} />
+                Photo of label
+              </button>
+            )}
+          </div>
+        )}
         {showRecent && <RecentChips loggedAt={loggedAt} onAdded={onAdded} />}
 
         {result.isFetching && (
@@ -277,8 +305,8 @@ function SearchStep({
                     <span className="flex items-center gap-2">
                       <span className="truncate text-body text-text">{food.name}</span>
                       {food.source === "custom" && (
-                        <span className="shrink-0 rounded-full px-2 py-0.5 font-mono text-micro uppercase tracking-[0.08em] text-accent shadow-[inset_0_0_0_1px_rgb(154_219_228/0.35)]">
-                          custom
+                        <span className="shrink-0 rounded-full px-2 py-0.5 text-[12px] text-accent shadow-[inset_0_0_0_1px_rgb(154_219_228/0.35)]">
+                          Custom
                         </span>
                       )}
                     </span>

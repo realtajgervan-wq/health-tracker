@@ -48,6 +48,7 @@ export function toLogEntryDTO(row: EntryRow): LogEntryDTO {
     gramsConsumed: row.gramsConsumed,
     food: {
       id: row.food.id,
+      source: row.food.source,
       name: row.food.name,
       brand: row.food.brand,
       servingOptions: row.food.servingOptions as unknown as ServingOption[],

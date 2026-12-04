@@ -69,7 +69,10 @@ export interface EntryPatch {
  * day: a move), or the legacy meal. A new time without a meal re-derives the
  * meal from it. `date`, if sent, must agree with loggedAt.
  */
-export function parseEntryPatch(body: unknown): Parsed<EntryPatch & { date?: string }> {
+export function parseEntryPatch(
+  body: unknown,
+  opts: { allowEmpty?: boolean } = {},
+): Parsed<EntryPatch & { date?: string }> {
   const raw = (body ?? {}) as Record<string, unknown>;
   const out: EntryPatch & { date?: string } = {};
 
@@ -92,7 +95,7 @@ export function parseEntryPatch(body: unknown): Parsed<EntryPatch & { date?: str
   } else if (raw.date !== undefined) {
     return { error: "To move an entry, send loggedAt" };
   }
-  if (Object.keys(out).length === 0) return { error: "Nothing to update" };
+  if (Object.keys(out).length === 0 && !opts.allowEmpty) return { error: "Nothing to update" };
   return { value: out };
 }
 

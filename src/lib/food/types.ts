@@ -86,7 +86,7 @@ export interface ServingOption {
   grams: number;
 }
 
-export type FoodSource = "usda" | "off" | "custom";
+export type FoodSource = "usda" | "off" | "custom" | "quick";
 
 /** Output of the normalization layer; shape mirrors the Food table. */
 export interface NormalizedFood {

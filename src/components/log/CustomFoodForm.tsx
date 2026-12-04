@@ -134,7 +134,7 @@ export function CustomFoodForm({
             className={`w-24 text-right ${NUM_FIELD}`}
             aria-label={`${label} per serving`}
           />
-          <span className="w-8 font-mono text-micro uppercase tracking-[0.08em] text-text-faint">{unit}</span>
+          <span className="w-8 text-[12px] text-text-faint">{unit}</span>
         </span>
       </label>
     );

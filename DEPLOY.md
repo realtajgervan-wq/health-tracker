@@ -246,3 +246,15 @@ To check afterwards:
 ```sql
 select date, meal, logged_at from log_entries order by logged_at desc limit 20;
 ```
+
+## B. `20261205100000_quick_add_food`: quick add
+
+- Adds `'quick'` to the `FoodSource` enum. Nothing else.
+- A quick add (calories and macros typed in) is stored as a normal log entry
+  backed by its own **private** food: `source = 'quick'`, `owner_id` = the
+  person, the typed numbers as its 100 g profile, every vitamin and mineral
+  `NULL` ("unknown", never 0). These foods never appear in search, in the
+  custom foods list or in Recent, and the app deletes one when its last entry
+  is deleted.
+- Postgres can't remove an enum value later without rebuilding the type, so
+  treat this one as permanent (it's harmless if unused).

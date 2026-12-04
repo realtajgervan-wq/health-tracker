@@ -17,6 +17,9 @@ enum FoodSource {
   usda
   off
   custom
+  // Quick add: a private, hidden food made for one logged entry (calories and
+  // macros typed in; micros unknown). Never listed in search or custom foods.
+  quick
 }
 
 enum Meal {

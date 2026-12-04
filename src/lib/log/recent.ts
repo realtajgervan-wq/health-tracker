@@ -1,6 +1,6 @@
 // "Recent" foods for the add-food overlay (DESIGN-v2 §Faster logging): the
 // foods most recently logged, one per food, newest first, each with the
-// serving and meal it was last logged with. Pure so it can be unit-tested; the
+// serving and meal it was last logged with. Quick adds are left out. Pure so it can be unit-tested; the
 // route handler feeds it the newest ~60 entries.
 
 import type { LogEntryDTO, LogFood, Meal } from "./types";
@@ -40,6 +40,8 @@ export function dedupeRecent(
   for (const e of entries) {
     if (out.length >= limit) break;
     if (seen.has(e.food.id)) continue;
+    // Quick adds are one-offs with no serving to remember: not chips.
+    if (e.food.source === "quick") continue;
     seen.add(e.food.id);
     out.push({ food: e.food, gramsConsumed: e.gramsConsumed, meal: e.meal, date: e.date });
   }

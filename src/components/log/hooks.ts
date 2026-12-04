@@ -120,6 +120,65 @@ export function useAddEntry() {
   });
 }
 
+export interface QuickInput {
+  kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  name: string;
+}
+
+/** Quick add: typed calories and macros at a local time. Same feedback as
+ *  any other add. */
+export function useQuickAdd() {
+  const qc = useQueryClient();
+  const { emitFeedback } = useRewards();
+  return useMutation({
+    mutationFn: ({ loggedAt, ...values }: QuickInput & { loggedAt: string }) =>
+      api<{ entry: LogEntryDTO }>("/api/log/quick", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ date: dayOf(loggedAt), loggedAt, ...values }),
+      }).then((r) => r.entry),
+    onSuccess: (entry) => {
+      markFresh(entry.id);
+      qc.setQueryData<LogEntryDTO[]>(["log", entry.date], (old) =>
+        old && !old.some((e) => e.id === entry.id) ? [...old, entry] : old,
+      );
+      emitFeedback({ kind: "logged", date: entry.date, delta: entryDelta(entry) });
+      playTick();
+      invalidateLog(qc, entry.date);
+    },
+  });
+}
+
+/** Is the nutrition-label photo reader switched on on this server? (A plain
+ *  probe: anything but a clear yes hides the option.) */
+export function useLabelReaderEnabled(): boolean {
+  const q = useQuery({
+    queryKey: ["label-reader"],
+    queryFn: () =>
+      fetch("/api/foods/label")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((body: { enabled?: unknown } | null) => body?.enabled === true)
+        .catch(() => false),
+    staleTime: Infinity,
+    retry: false,
+  });
+  return q.data === true;
+}
+
+/** Look a barcode up (shared Open Food Facts cache). null = no such product. */
+export async function lookupBarcode(code: string): Promise<CachedFood | null> {
+  try {
+    const { food } = await api<{ food: CachedFood }>(`/api/foods/barcode/${encodeURIComponent(code)}`);
+    return food;
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) return null;
+    throw error;
+  }
+}
+
 /** Change an entry's amount and/or time. A time on another day moves it:
  *  both days refresh. */
 export function useUpdateEntry() {
@@ -132,6 +191,7 @@ export function useUpdateEntry() {
       entry: LogEntryDTO;
       gramsConsumed?: number;
       loggedAt?: string;
+      quick?: QuickInput;
     }) =>
       api<{ entry: LogEntryDTO }>(`/api/log/${entry.id}`, {
         method: "PATCH",

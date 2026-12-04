@@ -258,3 +258,52 @@
   outline-offset: -1px;
   border-color: transparent;
 }
+
+/* A quiet inline text action (quick add's "Calculate from macros"). */
+.textAction {
+  min-height: 44px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-accent);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.textAction:active {
+  opacity: 0.7;
+}
+
+/* Add sheet: the row of ways to add (scan, quick add, label photo). */
+.options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 84px;
+  border-radius: 20px;
+  font-size: 13px;
+  color: rgb(238 241 246 / 0.8);
+  transition:
+    transform var(--dur-micro) ease-out,
+    background-color var(--dur-micro) ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.option:active {
+  transform: scale(0.96);
+  background: rgb(255 255 255 / 0.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option:active {
+    transform: none;
+  }
+}

@@ -4,7 +4,13 @@ import type { LogEntryDTO, Meal } from "../types";
 import { dedupeRecent, parseRecentLimit, RECENT_DEFAULT_LIMIT, RECENT_MAX_LIMIT } from "../recent";
 
 let seq = 0;
-function entry(foodId: string, grams: number, meal: Meal = "lunch", date = "2026-12-01"): LogEntryDTO {
+function entry(
+  foodId: string,
+  grams: number,
+  meal: Meal = "lunch",
+  date = "2026-12-01",
+  source: LogEntryDTO["food"]["source"] = "usda",
+): LogEntryDTO {
   seq += 1;
   return {
     id: `e${seq}`,
@@ -14,6 +20,7 @@ function entry(foodId: string, grams: number, meal: Meal = "lunch", date = "2026
     gramsConsumed: grams,
     food: {
       id: foodId,
+      source,
       name: foodId,
       brand: null,
       servingOptions: [],
@@ -58,6 +65,13 @@ describe("dedupeRecent", () => {
   it("returns only the RecentFood fields", () => {
     const [r] = dedupeRecent([entry("x", 42, "dinner", "2026-11-29")]);
     expect(Object.keys(r).sort()).toEqual(["date", "food", "gramsConsumed", "meal"]);
+  });
+});
+
+describe("dedupeRecent and quick adds", () => {
+  it("leaves quick adds out of Recent", () => {
+    const out = dedupeRecent([entry("q1", 100, "lunch", "2026-12-01", "quick"), entry("banana", 118)]);
+    expect(out.map((r) => r.food.id)).toEqual(["banana"]);
   });
 });
 

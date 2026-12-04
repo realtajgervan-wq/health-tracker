@@ -1,6 +1,6 @@
 // LogEntry DTOs shared by the /api/log route handlers and the client UI.
 
-import type { NutrientProfile, ServingOption } from "@/lib/food/types";
+import type { FoodSource, NutrientProfile, ServingOption } from "@/lib/food/types";
 
 export const MEALS = ["breakfast", "lunch", "dinner", "snack"] as const;
 export type Meal = (typeof MEALS)[number];
@@ -11,6 +11,8 @@ export function isMeal(value: unknown): value is Meal {
 
 export interface LogFood {
   id: string;
+  /** "quick" marks a quick add (typed calories; micros unknown). */
+  source: FoodSource;
   name: string;
   brand: string | null;
   servingOptions: ServingOption[];
