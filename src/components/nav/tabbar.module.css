@@ -18,18 +18,19 @@
 
 .bar {
   pointer-events: auto;
-  max-width: 28rem; /* matches the max-w-md content column */
-  height: 64px;
+  max-width: 22rem;
+  height: 56px;
   margin-inline: auto;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   padding-inline: 4px;
   --glass-radius: 9999px;
-  /* A little denser than a card: the bar sits over scrolling content. */
-  --glass-fill: linear-gradient(180deg, rgb(28 37 56 / 0.78) 0%, rgb(16 22 34 / 0.84) 100%);
-  --glass-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -12px rgb(0 0 0 / 0.65);
+  /* Flat and translucent (ref: white ~12-15% over the content), no edge
+   * line; only a soft shadow lifts it off what scrolls beneath. */
+  --glass-fill: linear-gradient(rgb(40 43 48 / 0.8), rgb(40 43 48 / 0.8));
+  --glass-border: linear-gradient(transparent, transparent);
+  --glass-shadow: 0 12px 32px -14px rgb(0 0 0 / 0.6);
 }
 
 .tab {
@@ -39,11 +40,18 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 56px;
+  min-height: 52px;
   min-width: 44px;
   border-radius: 9999px;
-  color: var(--color-text-muted);
-  transition: color var(--dur-micro) ease-out;
+  color: rgb(238 241 246 / 0.5);
+  transition:
+    color var(--dur-micro) ease-out,
+    transform var(--dur-micro) ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab:active {
+  transform: scale(0.94);
 }
 
 .tab:hover {
@@ -51,11 +59,7 @@
 }
 
 .tab[aria-current="page"] {
-  color: var(--color-text);
-}
-
-.tab[aria-current="page"] .icon {
-  color: var(--color-accent);
+  color: #fff;
 }
 
 /* Pre-rendered soft glow behind the active icon; only opacity changes. */
@@ -69,8 +73,8 @@
   border-radius: 9999px;
   background: radial-gradient(
     closest-side,
-    rgb(45 230 214 / 0.22),
-    rgb(45 230 214 / 0.06) 60%,
+    rgb(154 219 228 / 0.22),
+    rgb(154 219 228 / 0.06) 60%,
     transparent
   );
   opacity: 0;
@@ -78,8 +82,9 @@
   pointer-events: none;
 }
 
+/* No glow: the active tab is simply white (ref: obs. 9). */
 .tab[aria-current="page"] .glow {
-  opacity: 1;
+  opacity: 0;
 }
 
 .icon {
@@ -89,13 +94,13 @@
 
 .label {
   position: relative;
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1;
   font-weight: 500;
   letter-spacing: 0.01em;
 }
 
-/* Center action: raised accent circle with a soft glow. */
+/* Center action: a flat translucent circle, same family as the bar. */
 .logSlot {
   display: flex;
   justify-content: center;
@@ -105,27 +110,27 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
-  margin-top: -14px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  color: var(--color-bg);
-  background: radial-gradient(
-    120% 120% at 50% 0%,
-    #7ff3ea 0%,
-    var(--color-accent) 45%,
-    var(--color-accent-dim) 100%
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 0 0 1px rgb(45 230 214 / 0.45),
-    0 10px 28px -6px rgb(45 230 214 / 0.55),
-    0 0 36px -8px rgb(45 230 214 / 0.45);
-  transition: transform var(--dur-micro) ease-out;
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+  transition:
+    transform var(--dur-micro) ease-out,
+    background-color var(--dur-micro) ease-out;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .log:active {
-  transform: scale(0.95);
+  transform: scale(0.92);
+  background: rgb(255 255 255 / 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab:active,
+  .log:active {
+    transform: none;
+  }
 }
 
 .log:focus-visible {
@@ -134,12 +139,12 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .bar {
-    --glass-fill: linear-gradient(var(--color-surface-raised), var(--color-surface-raised));
+    --glass-fill: linear-gradient(rgb(40 43 48), rgb(40 43 48));
   }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .bar {
-    --glass-fill: linear-gradient(var(--color-surface-raised), var(--color-surface-raised));
+    --glass-fill: linear-gradient(rgb(40 43 48), rgb(40 43 48));
   }
 }

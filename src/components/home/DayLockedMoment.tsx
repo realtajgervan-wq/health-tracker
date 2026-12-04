@@ -9,11 +9,10 @@ import m from "./moments.module.css";
 // HeroRing renders these while the active celebration is "day-locked":
 //   - LockSweep (overlay): a light sweep runs the completed arc (700ms), then
 //     ~12 sparks burst from the target tick (600ms).
-//   - LockWord (center): "DAY LOCKED", mono and tracked, for --dur-moment
-//     while the readout steps aside.
-// The aura's indigo blend and the static glow ring come from `locked`, which
-// is already true. Under reduced motion both render nothing, so the static
-// locked state shows at once; CelebrationLayer still announces the message.
+// The number stays in place; the headline under the ring says "Day locked".
+// The accent arc and the lilac atmosphere come from `locked`, which is already
+// true. Under reduced motion this renders nothing, so the static locked state
+// shows at once; CelebrationLayer still announces the message.
 
 /** When the sparks leave the tick: as the sweep's dash arrives at the end. */
 const BURST_DELAY_MS = 520;
@@ -55,7 +54,7 @@ export function LockSweep({
           fill="none"
           stroke="#f2fffd"
           strokeOpacity={0.9}
-          strokeWidth={5}
+          strokeWidth={3}
           strokeLinecap="round"
           pathLength={100}
           strokeDasharray="12 200"
@@ -72,18 +71,5 @@ export function LockSweep({
         delayMs={BURST_DELAY_MS}
       />
     </>
-  );
-}
-
-export function LockWord() {
-  const reduced = useReducedMotion();
-  if (reduced) return null;
-  return (
-    <span aria-hidden className={m.lockWord}>
-      <span className="font-mono text-[15px] font-medium uppercase leading-none tracking-[0.28em] text-text">
-        Day locked
-      </span>
-      <span className={m.lockRule} />
-    </span>
   );
 }

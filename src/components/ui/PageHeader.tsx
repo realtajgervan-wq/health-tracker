@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-// Shared screen header (DESIGN-v2): a calm Geist Sans title, an optional mono
-// meta label (date, "Day locked"), an optional right slot and an optional
+// Shared screen header (DESIGN-v2): a calm Geist Sans title, an optional quiet
+// meta line in the same sans (a date span, "Day locked"), matching Today's
+// header, an optional right slot and an optional
 // control row beneath (day nav, range selector). It sits under the status bar
 // via the safe-area inset, is transparent at the top of the page, and turns to
 // frosted glass only once content scrolls under it, so its backdrop blur
@@ -17,7 +18,7 @@ export function PageHeader({
 }: {
   /** Screen title. */
   label: string;
-  /** Small tracked mono line under the title. */
+  /** Quiet line under the title, set like Today's date. */
   meta?: ReactNode;
   right?: ReactNode;
   children?: ReactNode;
@@ -45,7 +46,7 @@ export function PageHeader({
           <div className="min-w-0">
             <h1 className="truncate text-h1 font-medium tracking-tight text-text">{label}</h1>
             {meta && (
-              <p className="mt-0.5 font-mono text-label uppercase tracking-[0.08em] text-text-muted">
+              <p className="num mt-0.5 text-[13px] leading-tight text-white/50">
                 {meta}
               </p>
             )}

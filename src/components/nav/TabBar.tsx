@@ -36,7 +36,7 @@ function TabLink({ tab, active }: { tab: Tab; active: boolean }) {
   return (
     <Link href={href} className={s.tab} aria-current={active ? "page" : undefined}>
       <span aria-hidden className={s.glow} />
-      <Icon aria-hidden className={s.icon} size={22} strokeWidth={STROKE} />
+      <Icon aria-hidden className={s.icon} size={20} strokeWidth={STROKE} />
       <span className={s.label}>{label}</span>
     </Link>
   );
@@ -58,7 +58,7 @@ export function TabBar() {
             aria-current={pathname === "/log" ? "page" : undefined}
             className={s.log}
           >
-            <Plus aria-hidden size={26} strokeWidth={STROKE} />
+            <Plus aria-hidden size={22} strokeWidth={STROKE} />
           </Link>
         </div>
         {RIGHT.map((tab) => (

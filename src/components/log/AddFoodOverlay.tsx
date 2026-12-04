@@ -206,7 +206,7 @@ function MealPicker({ value, onChange }: { value: Meal | null; onChange: (m: Mea
             onClick={() => onChange(m)}
             className={`min-h-11 rounded-full text-sm capitalize transition-[color,background-color,box-shadow] duration-[var(--dur-micro)] ${
               on
-                ? "bg-accent/12 font-medium text-accent shadow-[inset_0_0_0_1px_rgb(45_230_214/0.35)]"
+                ? "bg-accent/12 font-medium text-accent shadow-[inset_0_0_0_1px_rgb(154_219_228/0.35)]"
                 : "text-text-muted shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-text"
             }`}
           >
@@ -305,7 +305,7 @@ function SearchStep({
                     <span className="flex items-center gap-2">
                       <span className="truncate text-body text-text">{food.name}</span>
                       {food.source === "custom" && (
-                        <span className="shrink-0 rounded-full px-2 py-0.5 font-mono text-micro uppercase tracking-[0.08em] text-accent shadow-[inset_0_0_0_1px_rgb(45_230_214/0.35)]">
+                        <span className="shrink-0 rounded-full px-2 py-0.5 font-mono text-micro uppercase tracking-[0.08em] text-accent shadow-[inset_0_0_0_1px_rgb(154_219_228/0.35)]">
                           custom
                         </span>
                       )}
@@ -473,7 +473,7 @@ function ServingStep({
                   aria-pressed={on}
                   className={`min-h-11 rounded-full px-4 text-sm transition-[color,background-color,box-shadow] duration-[var(--dur-micro)] ${
                     on
-                      ? "bg-accent/12 text-accent shadow-[inset_0_0_0_1px_rgb(45_230_214/0.35)]"
+                      ? "bg-accent/12 text-accent shadow-[inset_0_0_0_1px_rgb(154_219_228/0.35)]"
                       : "text-text-muted shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-text"
                   }`}
                 >

@@ -1,12 +1,12 @@
 "use client";
 
 import { bigThing, type BigThingInput } from "@/lib/home/bigThing";
-import s from "./feed.module.css";
+import s from "./today.module.css";
 
-// "One big thing" (DESIGN-v2 §Home item 5): the single most useful line right
-// now, at the top of the feed: the day's headline (tinted glass, 24px light). Copy selection lives in lib/home/bigThing.ts
-// (pure + tested); this is only the card. Calm and factual, never about
-// weight or restriction.
+// "One big thing": the day's headline, set directly on the background under
+// the ring, the way the reference sets "Go get 'em" and its copy (no card).
+// Copy selection lives in lib/home/bigThing.ts (pure + tested). Calm and
+// factual, never about weight or restriction.
 
 export function OneBigThing({
   hour,
@@ -21,13 +21,9 @@ export function OneBigThing({
   const label = input.isToday ? "Today's focus" : "Day summary";
 
   return (
-    <section
-      aria-label={label}
-      data-locked={input.locked}
-      className={`glass ${s.focus} px-5 py-5 ${className}`}
-    >
-      <h2 className="text-h1 font-light tracking-tight text-text">{thing.title}</h2>
-      {thing.detail && <p className="num mt-1.5 text-body text-text-muted">{thing.detail}</p>}
+    <section aria-label={label} className={`text-center ${className}`}>
+      <h2 className={s.headline}>{thing.title}</h2>
+      {thing.detail && <p className={`num ${s.headlineDetail}`}>{thing.detail}</p>}
     </section>
   );
 }

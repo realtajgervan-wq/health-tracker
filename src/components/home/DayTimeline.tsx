@@ -5,13 +5,11 @@ import { useState, type ReactNode } from "react";
 import { scaleProfile } from "@/lib/food/scale";
 import type { LogEntryDTO } from "@/lib/log/types";
 import { fmt } from "@/components/log/format";
-import { GlassCard } from "@/components/ui/Glass";
-import s from "./feed.module.css";
+import t from "./today.module.css";
 
-// Day timeline (DESIGN-v2 §Home item 6): the day's meals as a vertical line of
-// soft glowing nodes, newest first. Each row: food name, meal + grams, kcal
-// and a tiny stacked P/C/F bar (energy share, in the macro hues). Rows open
-// the day on /log.
+// The day's meals as a plain list directly on the background (no card),
+// newest first. Each row: food name, meal and grams, kcal. Rows open the day
+// on /log; an optional trailing action (Log again) sits outside the link.
 
 const MEAL_WORD: Record<LogEntryDTO["meal"], string> = {
   breakfast: "Breakfast",
@@ -20,43 +18,14 @@ const MEAL_WORD: Record<LogEntryDTO["meal"], string> = {
   snack: "Snack",
 };
 
-/** Energy share of protein / carbs / fat (4/4/9 kcal per g); null if no macro data. */
-function macroSplit(p: number | null, c: number | null, f: number | null) {
-  const pe = (p ?? 0) * 4;
-  const ce = (c ?? 0) * 4;
-  const fe = (f ?? 0) * 9;
-  const total = pe + ce + fe;
-  if (total <= 0) return null;
-  return { p: pe / total, c: ce / total, f: fe / total };
-}
-
-function MacroBar({ entry }: { entry: LogEntryDTO }) {
-  const n = scaleProfile(entry.food.per100g, entry.gramsConsumed);
-  const split = macroSplit(n.protein_g, n.carbs_g, n.fat_g);
-  if (!split) return <span aria-hidden className="block h-1 w-12 rounded-full bg-white/5" />;
-  return (
-    <span
-      role="img"
-      aria-label={`${fmt(n.protein_g ?? 0)} g protein, ${fmt(n.carbs_g ?? 0)} g carbs, ${fmt(n.fat_g ?? 0)} g fat`}
-      className="flex h-1 w-12 gap-px overflow-hidden rounded-full"
-    >
-      <span className="h-full bg-protein" style={{ width: `${split.p * 100}%` }} />
-      <span className="h-full bg-carbs" style={{ width: `${split.c * 100}%` }} />
-      <span className="h-full bg-fat" style={{ width: `${split.f * 100}%` }} />
-    </span>
-  );
-}
-
 export interface DayTimelineProps {
   /** The day's entries as /api/log returns them (oldest first by id). */
   entries: LogEntryDTO[];
   date: string;
-  /** Card heading, e.g. "Today's meals". */
+  /** Section heading, e.g. "Meals". */
   title?: string;
-  /**
-   * SLICE 4 HOOK ("Log again"): an optional per-row action rendered at the
-   * row's trailing edge, OUTSIDE the row link (no nested interactives).
-   */
+  /** An optional per-row action at the row's trailing edge, OUTSIDE the row
+   *  link (no nested interactives). */
   rowAction?: (entry: LogEntryDTO) => ReactNode;
   /** Copy: "yet" only makes sense for today. */
   isToday?: boolean;
@@ -80,59 +49,56 @@ export function DayTimeline({
   const visible = showAll ? newestFirst : newestFirst.slice(0, CAP);
 
   return (
-    <GlassCard as="section" aria-labelledby="day-timeline-title" className={className}>
+    <section aria-labelledby="day-timeline-title" className={className}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="day-timeline-title" className="text-body font-medium text-text">
+        <h2 id="day-timeline-title" className={t.sectionTitle}>
           {title}
         </h2>
         {entries.length > 0 && (
-          <p className="num text-label text-text-muted">
+          <p className={`num ${t.sectionMeta}`}>
             {entries.length} {entries.length === 1 ? "item" : "items"}
           </p>
         )}
       </div>
 
       {newestFirst.length === 0 ? (
-        <p className="mt-3 text-body text-text-muted">
+        <p className="mt-3 text-[15px] leading-relaxed text-[var(--today-text-2)]">
           {isToday ? "No meals logged yet." : "No meals logged this day."}{" "}
           <Link
             href={`/log?date=${date}&add=1`}
-            className="inline-flex min-h-11 items-center rounded-control font-medium text-accent hover:text-accent-press"
+            className={`${t.press} inline-flex min-h-11 items-center font-medium text-accent`}
           >
             {isToday ? "Add your first." : "Add one."}
           </Link>
         </p>
       ) : (
-        <ol className={`${s.timeline} -mx-2 mt-2`}>
-          {visible.length > 1 && <span aria-hidden className={s.rail} />}
-          {visible.map((entry, i) => {
+        <ol className="-mx-3 mt-2">
+          {visible.map((entry) => {
             const kcal = scaleProfile(entry.food.per100g, entry.gramsConsumed).energy_kcal;
             return (
-              <li key={entry.id} className="flex items-center gap-1">
+              <li key={entry.id} className="flex items-center">
                 <Link
                   href={`/log?date=${date}`}
-                  className={`${s.row} flex min-h-14 min-w-0 flex-1 items-center gap-3.5 px-2 py-2`}
+                  className={`${t.press} ${t.row} flex min-h-[60px] min-w-0 flex-1 items-center gap-4 px-3 py-2.5`}
                 >
-                  <span aria-hidden className={s.node} data-recent={i === 0} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body text-text">
+                    <span className="block truncate text-[16px] leading-snug text-white">
                       {entry.food.name}
                     </span>
-                    <span className="num mt-0.5 block text-label text-text-muted">
+                    <span className="num mt-0.5 block text-[13px] text-[var(--today-text-3)]">
                       {MEAL_WORD[entry.meal]} · {fmt(Math.round(entry.gramsConsumed))} g
                     </span>
                   </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1.5">
-                    <span className="num text-body text-text">
-                      {kcal === null ? "—" : fmt(Math.round(kcal))}
-                      <span className="ml-1 font-mono text-micro uppercase tracking-[0.08em] text-text-faint">
-                        kcal
-                      </span>
-                    </span>
-                    <MacroBar entry={entry} />
+                  <span className="num shrink-0 text-[16px] font-light text-white">
+                    {kcal === null ? "—" : fmt(Math.round(kcal))}
+                    <span className="ml-1 text-[13px] text-[var(--today-text-3)]">kcal</span>
                   </span>
                 </Link>
-                {rowAction && <div className="shrink-0">{rowAction(entry)}</div>}
+                {rowAction && (
+                  <div className="shrink-0 opacity-60 transition-opacity hover:opacity-100">
+                    {rowAction(entry)}
+                  </div>
+                )}
               </li>
             );
           })}
@@ -144,11 +110,11 @@ export function DayTimeline({
           type="button"
           onClick={() => setShowAll((v) => !v)}
           aria-expanded={showAll}
-          className="-mx-2 mt-1 inline-flex min-h-11 items-center rounded-control px-2 text-label font-medium text-accent hover:text-accent-press"
+          className={`${t.press} mt-1 inline-flex min-h-11 items-center text-[15px] font-medium text-accent`}
         >
           {showAll ? "Show fewer" : `Show ${hiddenCount} more`}
         </button>
       )}
-    </GlassCard>
+    </section>
   );
 }

@@ -2,7 +2,7 @@
 
 // Small building blocks shared by the Weekly Wrapped slides.
 
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { fmt } from "@/components/log/format";
 import { useCountUp } from "@/components/ui/useCountUp";
 import s from "./story.module.css";
@@ -51,23 +51,39 @@ export function Rise({
   );
 }
 
-/** Slide kicker + title. */
-export function SlideHeading({ kicker, title }: { kicker: string; title: string }) {
+/** A headline whose words rise in one by one. */
+export function Kinetic({ text, start = 0 }: { text: string; start?: number }) {
   return (
-    <Rise i={0}>
-      <p className="font-mono text-label uppercase tracking-[0.08em] text-text-muted">{kicker}</p>
-      <h2 className="mt-2 text-[1.75rem] font-light leading-tight tracking-tight text-text">
-        {title}
-      </h2>
-    </Rise>
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden>
+        {text.split(" ").map((w, i) => (
+          <Fragment key={i}>
+            <span className={s.word} style={{ "--w": start + i } as CSSProperties}>
+              {w}
+            </span>{" "}
+          </Fragment>
+        ))}
+      </span>
+    </>
   );
 }
 
-/** Mono unit label that sits beside a big number. */
-export function Unit({ children }: { children: ReactNode }) {
+/** Slide kicker + a kinetic title. */
+export function SlideHeading({ kicker, title }: { kicker: string; title: string }) {
   return (
-    <span className="ml-1.5 font-mono text-label uppercase tracking-[0.08em] text-text-muted">
-      {children}
-    </span>
+    <div className={s.ink}>
+      <Rise i={0}>
+        <p className="text-[15px] font-medium text-white/65">{kicker}</p>
+      </Rise>
+      <h2 className="mt-2 text-[2rem] font-light leading-[1.12] tracking-[-0.02em] text-white">
+        <Kinetic text={title} start={1} />
+      </h2>
+    </div>
   );
+}
+
+/** A unit beside a big number. */
+export function Unit({ children }: { children: ReactNode }) {
+  return <span className="ml-2 text-[17px] font-normal tracking-normal text-white/60">{children}</span>;
 }

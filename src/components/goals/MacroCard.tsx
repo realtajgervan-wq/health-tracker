@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardNote,
   ErrorNote,
-  MonoLabel,
+  FieldLabel,
   fieldClass,
   quietClass,
   tonalClass,
@@ -25,12 +25,12 @@ import {
 
 const KG_PER_LB = 0.45359237;
 
-// [key, label, unit, metric hue]: the hue dot ties each row to its ring/pill on Today.
-const FIELDS: Array<[keyof MacroTargets, string, string, string]> = [
-  ["kcal", "Calories", "kcal", "var(--color-accent)"],
-  ["protein_g", "Protein", "g", "var(--color-protein)"],
-  ["carbs_g", "Carbs", "g", "var(--color-carbs)"],
-  ["fat_g", "Fat", "g", "var(--color-fat)"],
+// [key, label, unit]
+const FIELDS: Array<[keyof MacroTargets, string, string]> = [
+  ["kcal", "Calories", "kcal"],
+  ["protein_g", "Protein", "g"],
+  ["carbs_g", "Carbs", "g"],
+  ["fat_g", "Fat", "g"],
 ];
 
 export function MacroCard({
@@ -98,19 +98,12 @@ export function MacroCard({
 
   return (
     <GlassCard as="section" aria-labelledby="macro-title">
-      <CardHeader id="macro-title" title="Macro targets" meta="Per day" />
+      <CardHeader id="macro-title" title="Daily targets" />
 
       <div className="mt-4 divide-y divide-white/[0.06]">
-        {FIELDS.map(([key, label, unit, hue]) => (
+        {FIELDS.map(([key, label, unit]) => (
           <label key={key} className="flex items-center justify-between gap-3 py-2">
-            <span className="flex items-center gap-2.5 text-body text-text">
-              <span
-                aria-hidden
-                className="h-2 w-2 rounded-full"
-                style={{ background: hue, boxShadow: `0 0 8px ${hue}` }}
-              />
-              {label}
-            </span>
+            <span className="text-[16px] text-white">{label}</span>
             <span className="flex items-center gap-2">
               <input
                 type="number"
@@ -123,13 +116,13 @@ export function MacroCard({
                 className={`${fieldClass} w-28 text-right`}
                 aria-label={`${label} target`}
               />
-              <MonoLabel className="w-8">{unit}</MonoLabel>
+              <FieldLabel className="w-8">{unit}</FieldLabel>
             </span>
           </label>
         ))}
       </div>
 
-      <div className="mt-5 rounded-control bg-white/[0.03] p-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+      <div className="mt-5 rounded-[20px] bg-white/[0.05] p-4">
         <p className="text-sm font-medium text-text">Suggest from profile</p>
         {!profile ? (
           <CardNote className="mt-1.5">
@@ -151,7 +144,7 @@ export function MacroCard({
                 className={`${fieldClass} w-28`}
                 aria-label={`Body weight in ${imperial ? "pounds" : "kilograms"}`}
               />
-              <MonoLabel>{imperial ? "lb" : "kg"}</MonoLabel>
+              <FieldLabel>{imperial ? "lb" : "kg"}</FieldLabel>
               <button
                 type="button"
                 onClick={runSuggest}

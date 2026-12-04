@@ -1,0 +1,269 @@
+/*
+ * Today, v3 (design-refs/ANALYSIS.md). The screen sits on one atmospheric
+ * field instead of stacked cards: content is type on the background, depth
+ * comes from translucent layers, blur and soft shadow only. One accent, one
+ * typeface. Animated properties: opacity and transform, plus the ring's
+ * dasharray tween (driven from JS, one thin path).
+ */
+
+/* ------------------------------------------------------------ the screen */
+
+/* Scoped tokens: one accent for everything on Today (the tokens are
+ * re-pointed here, so shared components inherit it), and sans everywhere. */
+.today {
+  --color-accent: #9adbe4;
+  --color-accent-press: #c4ecf1;
+  --color-accent-dim: #6fb4bf;
+  --color-good: #9adbe4;
+  --color-protein: #9adbe4;
+  --color-carbs: #9adbe4;
+  --color-fat: #9adbe4;
+  --font-mono: var(--font-sans);
+  --today-text-2: rgb(238 241 246 / 0.62); /* secondary: about 60% white */
+  --today-text-3: rgb(238 241 246 / 0.42);
+  position: relative;
+  isolation: isolate;
+}
+
+/* --------------------------------------------------------- atmosphere */
+
+/* Fixed over the tab's photo (Scenery, layout) and under the content (z -1
+ * inside .today's stacking context). Only Today's own state lives here: a
+ * dawn light that brightens as the day's calories fill, and a faint lilac
+ * tint once the day is locked. Pre-rendered; state changes crossfade opacity. */
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.atmosphere > span {
+  position: absolute;
+  inset: 0;
+  transition: opacity 1400ms var(--ease-out);
+}
+
+/* Dawn: light from above the peaks, stronger as the day fills. */
+.dawn {
+  mix-blend-mode: screen;
+  background: radial-gradient(120% 50% at 50% -10%, rgb(132 196 220 / 0.26) 0%, rgb(96 160 190 / 0.08) 50%, transparent 78%);
+}
+
+/* Day locked: a faint lilac dawn mixed into the top. */
+.lockTint {
+  opacity: 0;
+  background: radial-gradient(110% 50% at 50% -6%, rgb(168 170 255 / 0.22) 0%, rgb(140 150 240 / 0.08) 50%, transparent 78%);
+}
+
+.lockTint[data-on="true"] {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------- header */
+
+.headerTitle {
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* ---------------------------------------------------------------- ring */
+
+.ring {
+  position: relative;
+  margin-inline: auto;
+}
+
+.ring > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+/* The head dot rides the arc as a rotation about the dial's center. */
+.head {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-top: 6px;
+}
+
+.bigNumber {
+  font-size: 76px;
+  line-height: 1;
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  color: #fff;
+  text-shadow: 0 6px 30px rgb(0 0 0 / 0.28);
+}
+
+.bigLabel {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.2;
+  color: rgb(238 241 246 / 0.74);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
+}
+
+/* ------------------------------------------------------- one big thing */
+
+.headline {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.headlineDetail {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--today-text-2);
+  text-wrap: balance;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.3);
+}
+
+/* ------------------------------------------------------------- macros */
+
+.macroName {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--today-text-2);
+}
+
+.macroValue {
+  font-size: 20px;
+  line-height: 1.1;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.macroOf {
+  font-size: 13px;
+  color: var(--today-text-3);
+}
+
+.line {
+  position: relative;
+  height: 2px;
+  margin-top: 10px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.lineFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.9);
+  transform-origin: left center;
+}
+
+.lineFill[data-met="true"] {
+  background: var(--color-accent);
+}
+
+/* Macro hit: one soft glow along the line, opacity only, never replayed. */
+.lineGlow {
+  position: absolute;
+  inset: -4px 0;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(154 219 228 / 0.55), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lineGlow[data-pulse="true"] {
+  animation: line-pulse 1100ms 1;
+}
+
+@keyframes line-pulse {
+  0% {
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  27% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------- sections */
+
+.sectionTitle {
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.sectionMeta {
+  font-size: 13px;
+  color: var(--today-text-3);
+}
+
+/* --------------------------------------------------------------- press */
+
+/* Gentle press feedback for anything tappable on Today. */
+.press {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease-out,
+    opacity 160ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.press:active {
+  transform: scale(0.97);
+}
+
+.row {
+  border-radius: 14px;
+}
+
+.row:active {
+  background-color: rgb(255 255 255 / 0.05);
+  transform: scale(0.99);
+}
+
+/* ----------------------------------------------------------- preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  .atmosphere > span {
+    transition: none;
+  }
+
+  .press,
+  .row {
+    transition: none;
+  }
+
+  .press:active,
+  .row:active {
+    transform: none;
+  }
+
+  .lineGlow[data-pulse="true"] {
+    animation: none;
+  }
+}
+

@@ -12,24 +12,18 @@ import { useState, type CSSProperties } from "react";
 import { fmt } from "@/components/log/format";
 import { kgToLb } from "@/lib/weight";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { ProfileButton } from "@/components/nav/ProfileButton";
 import { GlassCard } from "@/components/ui/Glass";
 import { LineChart, type ChartBand } from "@/components/biometrics/LineChart";
 import { baselineBand } from "@/components/charts/geometry";
-import { rangeWindow, type RangeId } from "@/components/biometrics/ranges";
+import { rangeWindow, spanText, type RangeId } from "@/components/biometrics/ranges";
 import { useGoal } from "@/components/dashboard/hooks";
 import { useProgress } from "@/components/progress/hooks";
 import { RangePills } from "@/components/progress/RangePills";
 import { WeeklyWrappedButton } from "@/components/progress/WeeklyWrapped";
 import type { SeriesPoint } from "@/lib/progress/types";
 
-const RANGE_TEXT: Record<RangeId, string> = {
-  "1M": "Last month",
-  "3M": "Last 3 months",
-  "6M": "Last 6 months",
-  "1Y": "Last year",
-  all: "All time",
-};
-
+/** "6 Sep", with the year only when it isn't this year's. */
 /** Signed value with a real minus sign (U+2212), "+" for gains. */
 function signed(v: number, decimals: number): string {
   const body = fmt(Math.abs(v), decimals);
@@ -64,10 +58,18 @@ export default function ProgressPage() {
   const microSeries = agg?.microCompletenessSeries ?? [];
   const microAvg = mean(settledValues(microSeries));
   const microBand = baselineBand(microSeries.map((p) => p.value));
+  const firstLogged =
+    [agg?.weight.smoothed[0]?.date, agg?.macroCompletionSeries[0]?.date, microSeries[0]?.date]
+      .filter((d): d is string => !!d)
+      .sort()[0] ?? null;
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-4 pb-6">
-      <PageHeader label="Trends" meta={RANGE_TEXT[range]}>
+      <PageHeader
+        label="Trends"
+        meta={spanText(range === "all" ? firstLogged : from, to)}
+        right={<ProfileButton className="-mr-1.5" />}
+      >
         <RangePills value={range} onChange={setRange} />
       </PageHeader>
 

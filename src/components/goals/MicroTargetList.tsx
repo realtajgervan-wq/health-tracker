@@ -9,7 +9,7 @@ import { capitalize, MICRO_DISPLAY, microDisplay } from "@/lib/home/microDisplay
 import { RotateCcw } from "lucide-react";
 import { GlassCard } from "@/components/ui/Glass";
 import { useUpdateGoal } from "./hooks";
-import { CardHeader, CardNote, ErrorNote, ICON_STROKE, MonoLabel, fieldClass } from "./form";
+import { CardHeader, CardNote, ErrorNote, ICON_STROKE, FieldLabel, fieldClass } from "./form";
 
 // Per-nutrient target overrides (Phase 4, SPEC.md §6). Each row edits the
 // nutrient's adequacy min — except sodium, which is a ceiling and edits its
@@ -78,7 +78,7 @@ function Row({
             />
           )}
           <span className="truncate">{label}</span>
-          {isCeiling && <MonoLabel className="text-text-muted">limit</MonoLabel>}
+          {isCeiling && <FieldLabel className="text-text-muted">limit</FieldLabel>}
         </span>
         {overridden && (
           <span className="num mt-0.5 block text-label text-text-muted">
@@ -102,7 +102,7 @@ function Row({
           }`}
           aria-label={`${label} ${isCeiling ? "ceiling" : "target"}`}
         />
-        <MonoLabel className="w-8">{unit}</MonoLabel>
+        <FieldLabel className="w-8">{unit}</FieldLabel>
         {overridden ? (
           <button
             type="button"

@@ -20,8 +20,8 @@ import {
   type ContributorState,
 } from "@/lib/home/contributors";
 import { fmt, fmtMicro } from "@/components/log/format";
-import { GlassCard } from "@/components/ui/Glass";
 import s from "./feed.module.css";
+import t from "./today.module.css";
 
 // Micronutrients as "contributors" (DESIGN-v2 §Home item 7), replacing the
 // old MicroPanel with the same data and rules: soft pill bars with a gentle
@@ -52,10 +52,10 @@ const WORD_CLASS: Record<ContributorState, string> = {
 const FILL: Record<ContributorState, string> = {
   over: "var(--color-alert)",
   high: "var(--color-warn)",
-  open: "linear-gradient(90deg, var(--color-accent-dim), var(--color-accent))",
-  almost: "linear-gradient(90deg, var(--color-accent-dim), var(--color-accent))",
-  ok: "var(--color-accent-dim)",
-  met: "linear-gradient(90deg, #1f9e78, var(--color-good))",
+  open: "rgb(255 255 255 / 0.85)",
+  almost: "rgb(255 255 255 / 0.85)",
+  ok: "rgb(255 255 255 / 0.5)",
+  met: "var(--color-accent)",
   unknown: "transparent",
 };
 
@@ -157,18 +157,15 @@ export function Contributors({
     .filter((r) => r.over === true);
 
   return (
-    <GlassCard as="section" aria-labelledby="contributors-title" className={className}>
+    <section aria-labelledby="contributors-title" className={className}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="contributors-title" className="text-body font-medium text-text">
-          Contributors
+        <h2 id="contributors-title" className={t.sectionTitle}>
+          Micronutrients
         </h2>
-        <p className="num text-label text-text-muted">Micronutrients</p>
+        <p className={`num ${t.sectionMeta}`}>
+          <span className="text-white">{score.metCount}</span> of {score.trackedCount} met
+        </p>
       </div>
-
-      <p className="mt-3 flex items-baseline gap-2">
-        <span className="num text-readout font-light text-text">{score.metCount}</span>
-        <span className="num text-body text-text-muted">of {score.trackedCount} met</span>
-      </p>
 
       {!hasEntries ? (
         <p className="mt-1 text-label text-text-faint">
@@ -184,7 +181,7 @@ export function Contributors({
       )}
 
       {activePresets.length > 0 && (
-        <div className="mt-4 rounded-control bg-white/[0.03] p-3.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+        <div className="mt-4 rounded-[14px] bg-white/[0.045] p-3.5">
           <p className="text-label text-text-muted">
             Focus:{" "}
             <span className="text-text">
@@ -253,6 +250,6 @@ export function Contributors({
           {showAll ? "Show fewer" : `Show ${hiddenCount} more`}
         </button>
       )}
-    </GlassCard>
+    </section>
   );
 }

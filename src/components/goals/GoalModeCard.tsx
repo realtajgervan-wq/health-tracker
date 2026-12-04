@@ -16,7 +16,7 @@ import type { GoalMode } from "@/lib/goals/types";
 import { Button } from "@/components/ui/Button";
 import { GlassCard } from "@/components/ui/Glass";
 import { useUpdateGoal } from "./hooks";
-import { CardHeader, CardNote, ErrorNote, MonoLabel, Segmented, fieldClass } from "./form";
+import { CardHeader, CardNote, ErrorNote, FieldLabel, Segmented, fieldClass } from "./form";
 
 const MODES: Array<{ id: GoalMode; label: string; blurb: string }> = [
   { id: "cut", label: "Cut", blurb: "Lose fat at a steady rate" },
@@ -63,7 +63,7 @@ export function GoalModeCard({
 
   return (
     <GlassCard as="section" aria-labelledby="coach-title">
-      <CardHeader id="coach-title" title="Coaching goal" />
+      <CardHeader id="coach-title" title="Your goal" />
       <CardNote className="mt-1.5">
         Sets the weekly macro suggestion in your Wrapped. General guidance, not
         medical advice.
@@ -95,7 +95,7 @@ export function GoalModeCard({
               className={`${fieldClass} w-24 text-right`}
               aria-label={`Target rate in ${meta.unit}`}
             />
-            <MonoLabel className="w-14">{meta.unit}</MonoLabel>
+            <FieldLabel className="w-14">{meta.unit}</FieldLabel>
           </span>
         </label>
       )}

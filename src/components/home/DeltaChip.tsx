@@ -9,11 +9,12 @@ import m from "./moments.module.css";
 // ~1.2s in the hero disc's lower band, under the readout. Not queued, no sound, never blocks taps.
 // Keyed by id so each new chip restarts the animation.
 
+// One accent on Today: every chip uses it.
 const HUE: Record<DeltaMetric, string> = {
   kcal: "var(--color-accent)",
-  protein: "var(--color-protein)",
-  carbs: "var(--color-carbs)",
-  fat: "var(--color-fat)",
+  protein: "var(--color-accent)",
+  carbs: "var(--color-accent)",
+  fat: "var(--color-accent)",
 };
 
 export interface DeltaChipData {

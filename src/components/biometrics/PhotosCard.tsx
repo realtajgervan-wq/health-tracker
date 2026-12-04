@@ -76,7 +76,7 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
               aria-pressed={compareMode}
               className={`-my-2.5 min-h-11 rounded-full px-4 text-sm font-medium transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
                 compareMode
-                  ? "bg-accent/[0.14] text-accent shadow-[inset_0_0_0_1px_rgb(45_230_214/0.28)]"
+                  ? "bg-accent/[0.14] text-accent shadow-[inset_0_0_0_1px_rgb(154_219_228/0.28)]"
                   : "text-text-muted shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] hover:text-text"
               }`}
             >

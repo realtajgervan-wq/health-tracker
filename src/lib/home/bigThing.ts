@@ -61,9 +61,8 @@ function facts(totals: MacroTotals, targets: MacroTargets | null | undefined): s
   return `${capitalize(joined)}.`;
 }
 
-function summary(totals: MacroTotals): string {
-  return `${n(totals.protein_g ?? 0)} g protein, ${n(totals.energy_kcal ?? 0)} kcal logged.`;
-}
+// The headline carries words, not numbers: on Today the ring and the macro
+// row already show every figure, so repeating them here reads as noise.
 
 /** The open micro most worth a mention: preset emphasis first, then the
  *  widest gap. Unknown micros never count as open (unknown ≠ 0%). */
@@ -84,15 +83,12 @@ export function bigThing(input: BigThingInput): BigThing {
   const { totals, macroTargets: targets, hour, locked, isToday, hasEntries } = input;
 
   if (locked) {
-    return {
-      title: "Day locked.",
-      detail: `Protein ${n(totals.protein_g ?? 0)} g, calories on target.`,
-    };
+    return { title: "Day locked.", detail: "Protein and calories both landed." };
   }
 
   if (!isToday) {
     if (!hasEntries) return { title: "Nothing logged this day." };
-    return { title: summary(totals), detail: facts(totals, targets) };
+    return { title: facts(totals, targets) ?? "Logged this day." };
   }
 
   const late = hour >= LATE_HOUR;
@@ -103,23 +99,18 @@ export function bigThing(input: BigThingInput): BigThing {
     }
     return {
       title: "Log your first meal to start the day.",
-      detail: targets
-        ? `Today's targets: ${n(targets.protein_g)} g protein, ${n(targets.kcal)} kcal.`
-        : undefined,
+      detail: "Meals you log show up below.",
     };
   }
 
   if (late) {
-    return { title: `Today: ${summary(totals)}`, detail: facts(totals, targets) };
+    return { title: facts(totals, targets) ?? "Logged today." };
   }
 
   const protein = macroPct("protein", totals, targets);
   if (targets && protein !== null && protein < DAY_LOCK.proteinMinPct) {
     const toGo = Math.max(Math.ceil(targets.protein_g - (totals.protein_g ?? 0)), 1);
-    return {
-      title: `${n(toGo)} g protein to go.`,
-      detail: `${n(totals.protein_g ?? 0)} of ${n(targets.protein_g)} g so far.`,
-    };
+    return { title: `${n(toGo)} g protein to go.` };
   }
 
   const kcal = macroPct("kcal", totals, targets);

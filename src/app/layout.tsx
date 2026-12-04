@@ -1,16 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { TabBar } from "@/components/nav/TabBar";
+import { Scenery } from "@/components/scenes/Scenery";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
@@ -39,12 +35,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} h-full antialiased`}
     >
-      {/* Bottom padding clears the floating tab bar: 64px capsule + 8px gap +
-          the raised Log button + breathing room, above the home indicator. */}
-      <body className="min-h-full flex flex-col pb-[calc(env(safe-area-inset-bottom)+104px)]">
+      {/* Bottom padding clears the floating tab bar (56px capsule + 8px gap)
+          with room to spare, so the last row never sits under it. */}
+      <body className="min-h-full flex flex-col pb-[calc(env(safe-area-inset-bottom)+96px)]">
         <Providers>
+          {/* One real landscape photo per tab, fixed behind everything. */}
+          <Scenery />
           {children}
           <TabBar />
         </Providers>

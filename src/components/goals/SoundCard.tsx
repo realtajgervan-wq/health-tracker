@@ -66,7 +66,7 @@ export function SoundCard() {
           aria-hidden
           className={`relative inline-flex h-[30px] w-[50px] shrink-0 items-center rounded-full p-[3px] transition-[background-color,box-shadow] duration-[var(--dur-fast)] ease-out ${
             on
-              ? "bg-accent/80 shadow-[0_0_0_1px_rgb(45_230_214/0.5),0_6px_18px_-6px_rgb(45_230_214/0.6)]"
+              ? "bg-accent/80 shadow-[0_0_0_1px_rgb(154_219_228/0.5),0_6px_18px_-6px_rgb(154_219_228/0.6)]"
               : "bg-white/[0.08] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
           }`}
         >

@@ -28,3 +28,12 @@ export function dayLabel(day: string): string {
     day: "numeric",
   });
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "6 Sep", with the year only when it differs from `thisYear` ("6 Sep 2025").
+ *  Fixed month names: newer ICU spells September "Sept" in en-GB. */
+export function shortDay(day: string, thisYear: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return y === thisYear ? `${d} ${MONTHS[m - 1]}` : `${d} ${MONTHS[m - 1]} ${y}`;
+}

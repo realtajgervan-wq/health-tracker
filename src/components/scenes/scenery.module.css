@@ -1,0 +1,121 @@
+/*
+ * The app backdrop (Scenery.tsx): a real landscape photo per tab, fixed
+ * behind all content, with scrims for legibility. Back to front: the photos
+ * (only the active one is opaque), an even tone, a top scrim for the header,
+ * a floor that settles into near-black for lists and the tab bar, a
+ * scroll-linked dimmer, then grain. Animated properties: opacity, transform.
+ */
+
+.scenery {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: #0b0d10;
+}
+
+.scenery > span {
+  position: absolute;
+  inset: 0;
+}
+
+/* Photos: cover the screen, anchored to the top so the sky and peaks sit
+ * behind the header and hero. The active scene fades in and settles from a
+ * slight zoom; the others fade out underneath. */
+.photo {
+  object-fit: cover;
+  object-position: 50% 0%;
+  opacity: 0;
+  transform: scale(1.04);
+  transition:
+    opacity 900ms var(--ease-out),
+    transform 1600ms var(--ease-out);
+}
+
+.photo[data-on="true"] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Top: a soft darkening under the status bar and header so white type reads
+ * on a bright sky. The ocean's pale fog needs more. */
+.top {
+  background:
+    linear-gradient(180deg, rgb(6 10 14 / 0.42) 0%, rgb(6 10 14 / 0.12) 22%, transparent 40%),
+    rgb(8 12 16 / 0.16);
+  transition: opacity 900ms var(--ease-out);
+}
+
+.scenery[data-scene="ocean"] .top {
+  background:
+    linear-gradient(180deg, rgb(10 18 28 / 0.62) 0%, rgb(10 18 28 / 0.36) 30%, rgb(10 18 28 / 0.18) 50%, transparent 70%),
+    rgb(8 12 16 / 0.18);
+}
+
+/* Floor: the photo gives way to calm near-black below the hero, so lists and
+ * the tab bar sit on even ground. */
+.floor {
+  background: linear-gradient(
+    180deg,
+    transparent 40%,
+    rgb(11 13 16 / 0.5) 60%,
+    rgb(11 13 16 / 0.86) 80%,
+    rgb(11 13 16 / 0.96) 100%
+  );
+}
+
+/* Scroll: as the page scrolls, the photo dims further so the lists read on
+ * a quiet field. Linked to scroll position, not time, where supported. */
+.scroll {
+  background: rgb(11 13 16);
+  opacity: 0;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll {
+    animation: dim linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 640px;
+  }
+}
+
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* Grain: static fractal noise so the scrims don't band. */
+.grain {
+  opacity: 0.12;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 180px 180px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo {
+    transition: opacity 200ms linear;
+    transform: none;
+  }
+
+  .photo[data-on="true"] {
+    transform: none;
+  }
+}
+
+/* Reduced transparency: keep the photo (it's a picture, not glass) but drop
+ * the grain and dim it more so text sits on calmer ground. */
+@media (prefers-reduced-transparency: reduce) {
+  .grain {
+    display: none;
+  }
+
+  .top {
+    background: rgb(8 12 16 / 0.4);
+  }
+}

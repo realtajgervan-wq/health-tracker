@@ -108,7 +108,7 @@ function clamp(value: number, lo: number, hi: number): number {
  * (§13: "keep the protein target, apply the change to carbs/fat"). Protein is
  * the evidence-based kept value, which may have been floored up (see caller).
  */
-function redistribute(
+export function redistribute(
   kcal: number,
   current: MacroTargets,
   protein_g: number,

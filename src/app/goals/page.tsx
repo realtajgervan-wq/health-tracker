@@ -1,63 +1,80 @@
 "use client";
 
-// Phase 4 — goals & profile settings (SPEC.md §5/§6/§7): profile, editable
-// macro targets with a suggest-from-profile helper, looksmaxx presets, and
-// per-nutrient micro overrides. Every save invalidates ["goal"], so the
-// dashboard reflects changes live. DESIGN-v2: fake-glass cards, 44px controls,
-// plus the optional Sound toggle (local preference, no server state).
+// Goals: how far you've come (src/lib/journey), not a settings page. Reads
+// the all-time aggregate the Trends charts use plus the goal row, and shows
+// the journey on the scenery photo: days since you started, weight toward
+// your target and its pace, showing up, then vs now, milestones. "Play your
+// story" opens it as a Wrapped-style story. The editors that used to live
+// here are in Settings (the profile button, top right).
 
-import { emphasizedKeys } from "@/lib/goals/presets";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { todayLocal } from "@/lib/date";
+import { journey } from "@/lib/journey/journey";
 import { useGoal } from "@/components/dashboard/hooks";
-import { useProfile } from "@/components/goals/hooks";
+import { useProgress } from "@/components/progress/hooks";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { ProfileCard } from "@/components/goals/ProfileCard";
-import { MacroCard } from "@/components/goals/MacroCard";
-import { GoalModeCard } from "@/components/goals/GoalModeCard";
-import { PresetCards } from "@/components/goals/PresetCards";
-import { MicroTargetList } from "@/components/goals/MicroTargetList";
-import { SoundCard } from "@/components/goals/SoundCard";
+import { ProfileButton } from "@/components/nav/ProfileButton";
 import { ErrorNote } from "@/components/goals/form";
+import { JourneyView } from "@/components/goals/journey/JourneyView";
+import { GoalStory } from "@/components/goals/journey/GoalStory";
+
+/** All time: the aggregate starts at the first logged day it finds. */
+const ALL_TIME_FROM = "2000-01-01";
+
+// "Today" is decided on the client only (see the Today page): the route is
+// prerendered, so the server renders the header alone.
+const noSubscribe = () => () => {};
 
 export default function GoalsPage() {
+  const today = useSyncExternalStore(noSubscribe, todayLocal, () => null);
+  return (
+    <main className="mx-auto w-full max-w-md flex-1 px-5 pb-10">
+      <PageHeader label="Goals" meta="How far you've come" right={<ProfileButton className="-mr-1.5" />} />
+      {today && <Journey today={today} />}
+    </main>
+  );
+}
+
+function Journey({ today }: { today: string }) {
+  const { agg, isLoading, isError } = useProgress(ALL_TIME_FROM, today);
   const goal = useGoal();
-  const profile = useProfile();
+  const [story, setStory] = useState(false);
+
+  const j = useMemo(
+    () =>
+      agg && goal.data
+        ? journey(
+            agg,
+            {
+              weightTargetKg: goal.data.weightTargetKg,
+              mode: goal.data.mode,
+              targetRate: goal.data.targetRate,
+            },
+            today,
+          )
+        : null,
+    [agg, goal.data, today],
+  );
+
+  if (isError || goal.isError) {
+    return (
+      <ErrorNote className="mt-16 justify-center">
+        Couldn&apos;t load your progress. Check the connection and try again.
+      </ErrorNote>
+    );
+  }
+  if (isLoading || !j) {
+    return (
+      <p className="mt-16 text-center text-[15px] text-white/40" aria-live="polite">
+        Loading…
+      </p>
+    );
+  }
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-4 pb-10">
-      <PageHeader label="Goals" />
-
-      {goal.isError || profile.isError ? (
-        <ErrorNote className="mt-8 justify-center">
-          Couldn&apos;t load your goals. Check the connection and try again.
-        </ErrorNote>
-      ) : !goal.data || !profile.data ? (
-        <p className="mt-8 text-center text-body text-text-muted" aria-live="polite">
-          Loading…
-        </p>
-      ) : (
-        <div className="mt-3 space-y-4">
-          <ProfileCard initial={profile.data.profile} />
-          <MacroCard
-            // remount when saved targets change elsewhere (e.g. suggestion saved)
-            key={JSON.stringify(goal.data.macroTargets)}
-            targets={goal.data.macroTargets}
-            profile={profile.data.profile}
-            latestWeightKg={profile.data.latestWeightKg}
-          />
-          <GoalModeCard
-            key={`${goal.data.mode}:${goal.data.targetRate}`}
-            mode={goal.data.mode}
-            targetRate={goal.data.targetRate}
-          />
-          <PresetCards active={goal.data.activePresets} />
-          <MicroTargetList
-            defaults={goal.data.microDefaults}
-            overrides={goal.data.microOverrides}
-            emphasized={emphasizedKeys(goal.data.activePresets)}
-          />
-          <SoundCard />
-        </div>
-      )}
-    </main>
+    <>
+      <JourneyView j={j} today={today} onPlay={() => setStory(true)} />
+      {story && <GoalStory j={j} today={today} onClose={() => setStory(false)} />}
+    </>
   );
 }

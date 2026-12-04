@@ -1,7 +1,7 @@
 // Trend time-ranges shared by the chart + range selector. `from` is derived
 // from the client's local "today" so a range always ends on the current day.
 
-import { addDays, todayLocal } from "@/lib/date";
+import { addDays, shortDay, todayLocal } from "@/lib/date";
 
 export type RangeId = "1M" | "3M" | "6M" | "1Y" | "all";
 
@@ -19,4 +19,11 @@ export function rangeWindow(id: RangeId): { from: string; to: string } {
   const days = RANGES.find((r) => r.id === id)?.days ?? null;
   const from = days === null ? "2000-01-01" : addDays(to, -(days - 1));
   return { from, to };
+}
+
+/** The window a range covers, as real dates ("6 Sep – today") rather than
+ *  repeating the pill's "3M". Pass the first logged day for All time. */
+export function spanText(from: string | null, to: string): string {
+  if (!from) return "Everything you've logged";
+  return `${shortDay(from, Number(to.slice(0, 4)))} \u2013 today`;
 }

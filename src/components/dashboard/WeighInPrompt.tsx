@@ -11,7 +11,6 @@ import { todayLocal } from "@/lib/date";
 import { lbToKg } from "@/lib/weight";
 import { useTodayValue } from "@/components/biometrics/hooks";
 import { LogValueForm } from "@/components/biometrics/LogValueForm";
-import { GlassCard } from "@/components/ui/Glass";
 
 export function WeighInPrompt({ date, className = "" }: { date: string; className?: string }) {
   const today = useTodayValue("weight", date);
@@ -22,14 +21,14 @@ export function WeighInPrompt({ date, className = "" }: { date: string; classNam
   }
 
   return (
-    <GlassCard as="section" aria-labelledby="weigh-in-title" className={className}>
+    <section aria-labelledby="weigh-in-title" className={className}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="weigh-in-title" className="text-body font-medium text-text">
+        <h2 id="weigh-in-title" className="text-[17px] font-medium tracking-[-0.01em] text-white">
           Weigh-in
         </h2>
-        <span className="text-label text-text-faint">Optional</span>
+        <span className="text-[13px] text-white/40">Optional</span>
       </div>
       <LogValueForm type="weight" date={date} unit="lb" placeholder="Today's weight" cta="Log weight" toStorage={lbToKg} />
-    </GlassCard>
+    </section>
   );
 }

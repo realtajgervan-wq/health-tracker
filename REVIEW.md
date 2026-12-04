@@ -145,10 +145,10 @@ refs.
 1. **Fixed here, but it also exists on `main`:** the Today page read the clock during prerender, so
    every day after a build threw a React hydration error (#418). It recovered on its own but logged
    an error. It's fixed on this branch (Today is decided on the client). `main` still has it.
-2. **Follow-up, left as you asked: the Wrapped coaching suggestion can never appear.** The Wrapped
-   window is 7 days, so weigh-ins span at most 6 days, but `src/lib/progress/coach.ts` requires
-   `MIN_WEIGHT_SPAN_DAYS = 7`. The fix is either an 8-day window or counting the span inclusively.
-   This bug is on `main` too.
+2. **Fixed (Wrapped v2): the Wrapped coaching suggestion could never appear.** The coach used the
+   7-day Wrapped window, so weigh-ins spanned at most 6 days against `MIN_WEIGHT_SPAN_DAYS = 7`. The
+   coach now reads its own 21-day window (`COACH_WINDOW_DAYS` in `WeeklyWrapped.tsx`).
+   `main` still has the bug.
 3. **Local DB is unreachable.** See "Run it" above.
 4. Minor items, not fixed:
    - On a first visit to a locked day, any macro-hit pulses play *before* Day locked. That delays

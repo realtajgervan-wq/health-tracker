@@ -1,82 +1,105 @@
 "use client";
 
-// Today (SPEC.md §5, DESIGN-v2 §Home screen graphics). The top of the page is a
-// layered composition, back to front: the aura glow, the calorie hero ring on
-// its frosted disc, then the macro pills. Scrolling scales the hero down and
-// dims the aura (useScrollDepth). Below it, the feed: one big thing, the week
-// strip (tap a pip to view that day), the day's meal timeline, contributors
-// (micros), Weekly Wrapped and the optional weigh-in. Goals are edited on
-// /goals; its mutations invalidate ["goal"], so target changes show up here.
+// Today (SPEC.md §5), v3 after design-refs/ANALYSIS.md. One atmospheric field
+// behind the whole screen and type set directly on it: a quiet header, the
+// calorie ring as the one hero, the day's headline, macros as one row of thin
+// lines, then plain lists (meals, the week, micronutrients). No stacked cards;
+// depth comes from translucent layers, blur and soft shadow only. One accent
+// and one typeface (scoped tokens in today.module.css).
 //
 // Reward moments (DESIGN-v2 §Reward moments): useDayMoments fires today's
 // macro hits, Day locked and Week complete through the RewardProvider queue
 // (once per (date, type), even when the day was locked on /log first), and
-// useLastSeen shows the quiet "+32 g protein" chip after any log.
+// useLastSeen shows the quiet "+38 g protein" chip after any log.
 
 import { useState, useSyncExternalStore, type CSSProperties } from "react";
-import { dayLabel, todayLocal } from "@/lib/date";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { addDays, dayLabel, todayLocal } from "@/lib/date";
 import { scaleProfile, sumProfiles } from "@/lib/food/scale";
-import { scoreDay, type DayScore } from "@/lib/goals/score";
-import type { NutrientProfile } from "@/lib/food/types";
-import type { MacroTargets } from "@/lib/goals/types";
-import { DAY_LOCK, isDayLocked, macroPct } from "@/lib/rewards/criteria";
-import homeStyles from "@/components/home/home.module.css";
+import { scoreDay } from "@/lib/goals/score";
+import { isDayLocked } from "@/lib/rewards/criteria";
+import { emphasizedKeys } from "@/lib/goals/presets";
+import t from "@/components/home/today.module.css";
 import { useDayLog } from "@/components/log/hooks";
 import { useGoal } from "@/components/dashboard/hooks";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { DayNav } from "@/components/ui/DayNav";
-import { Aura, type AuraState } from "@/components/home/Aura";
+import { Atmosphere } from "@/components/home/Atmosphere";
+import { ProfileButton } from "@/components/nav/ProfileButton";
 import { HeroRing } from "@/components/home/HeroRing";
-import { MacroPills } from "@/components/home/MacroPills";
-import { useScrollDepth } from "@/components/home/useScrollDepth";
+import { MacroLines } from "@/components/home/MacroLines";
 import { OneBigThing } from "@/components/home/OneBigThing";
 import { WeekStrip, useWeekStatus } from "@/components/home/WeekStrip";
 import { useDayMoments } from "@/components/home/useDayMoments";
 import { useLastSeen } from "@/components/home/useLastSeen";
 import { DayTimeline } from "@/components/home/DayTimeline";
 import { Contributors } from "@/components/home/Contributors";
-import { emphasizedKeys } from "@/lib/goals/presets";
 import { WeighInPrompt } from "@/components/dashboard/WeighInPrompt";
 import { WeeklyWrappedButton } from "@/components/progress/WeeklyWrapped";
 import { LogAgainButton, canLogAgain } from "@/components/log/LogAgainButton";
 
-/** Aura tint: indigo once the day is locked, a faint amber when calories pass
- *  the Day-locked ceiling or a micro is over its ceiling (sodium), else teal. */
-function auraStateFor(
-  totals: NutrientProfile,
-  targets: MacroTargets,
-  score: DayScore,
-): AuraState {
-  if (isDayLocked(totals, targets)) return "locked";
-  // Warm only past the Day-locked ceiling (>110% kcal) or a micro over its
-  // ceiling. 100-110% kcal reads "On target" on the dial, so it stays teal:
-  // reaching target must never look like a warning.
-  const kcal = macroPct("kcal", totals, targets);
-  const microOver = score.micros.some((m) => m.status === "over");
-  if ((kcal !== null && kcal > DAY_LOCK.kcalMaxPct) || microOver) return "warm";
-  return "track";
-}
-
 // "Today" is decided on the client only. This route is prerendered at build
 // time, so reading the clock during SSR would bake the build day into the
 // HTML (a hydration mismatch on every later day, and the server's timezone
-// rather than the user's). The server renders the quiet loading shell.
+// rather than the user's). The server renders the quiet shell.
 const noSubscribe = () => () => {};
 
 export default function DashboardPage() {
   const today = useSyncExternalStore(noSubscribe, todayLocal, () => null);
   if (today === null) {
     return (
-      <div className="flex w-full flex-1 flex-col overflow-x-clip">
-        <main className="mx-auto w-full max-w-md flex-1 px-4 pb-6">
-          <PageHeader label="Today" />
-          <p className="mt-8 text-center text-sm text-text-faint">Loading…</p>
+      <div className={`${t.today} flex w-full flex-1 flex-col`}>
+        <Atmosphere progress={0} locked={false} />
+        <main className="mx-auto w-full max-w-md flex-1 px-5">
+          <h1 className={`${t.headerTitle} pt-[calc(env(safe-area-inset-top)+18px)] text-center text-white`}>
+            Today
+          </h1>
         </main>
       </div>
     );
   }
   // A new key past midnight starts the new day fresh.
   return <Dashboard key={today} today={today} />;
+}
+
+/** "Fri 4 Dec": a friendly date, never the raw ISO string. */
+function friendly(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const weekday = date.toLocaleDateString("en-GB", { weekday: "short" });
+  const month = date.toLocaleDateString("en-GB", { month: "short" });
+  return `${weekday} ${d} ${month}`;
+}
+
+/** Header: the day's name over its date with quiet chevrons either side,
+ *  centered, and the profile button at the top right. No container. The
+ *  title doubles as a native date picker. */
+function DayHeader({ date, onChange }: { date: string; onChange: (d: string) => void }) {
+  const label = dayLabel(date);
+  const relative = !/\d/.test(label);
+  const arrow = `${t.press} grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/55 hover:text-white active:bg-white/[0.06]`;
+  return (
+    <header className="relative flex items-center justify-center pt-[calc(env(safe-area-inset-top)+8px)]">
+      <button type="button" onClick={() => onChange(addDays(date, -1))} aria-label="Previous day" className={arrow}>
+        <ChevronLeft aria-hidden size={20} strokeWidth={1.75} />
+      </button>
+      <label className="relative flex min-h-11 min-w-28 flex-col items-center justify-center rounded-full px-2 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+        <h1 className={`${t.headerTitle} text-white`}>{relative ? label : friendly(date)}</h1>
+        <span className="num mt-0.5 text-[13px] leading-tight text-white/45">
+          {relative ? friendly(date) : date.slice(0, 4)}
+        </span>
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => e.target.value && onChange(e.target.value)}
+          aria-label="Pick date"
+          className="absolute inset-0 cursor-pointer opacity-0"
+        />
+      </label>
+      <button type="button" onClick={() => onChange(addDays(date, 1))} aria-label="Next day" className={arrow}>
+        <ChevronRight aria-hidden size={20} strokeWidth={1.75} />
+      </button>
+      <ProfileButton className="absolute right-0 bottom-0 -mr-1.5" />
+    </header>
+  );
 }
 
 function Dashboard({ today }: { today: string }) {
@@ -89,7 +112,6 @@ function Dashboard({ today }: { today: string }) {
     entries.map((e) => scaleProfile(e.food.per100g, e.gramsConsumed)),
   );
   const score = goal.data ? scoreDay(totals, goal.data.microTargets) : null;
-  const { heroRef, auraRef, heroClassName, auraClassName } = useScrollDepth();
 
   const targets = goal.data?.macroTargets;
   const locked = isDayLocked(totals, targets);
@@ -113,72 +135,65 @@ function Dashboard({ today }: { today: string }) {
     },
   });
   const chip = useLastSeen({ date, totals, targets, loaded: settled });
+  const progress = targets && targets.kcal > 0 ? (totals.energy_kcal ?? 0) / targets.kcal : 0;
 
   return (
-    // Clips horizontally at the viewport so the aura can bleed to the screen
-    // edges without ever adding a horizontal scroll. `clip` (not hidden) makes
-    // no scroll container, so the sticky header still sticks.
-    <div className="flex w-full flex-1 flex-col overflow-x-clip">
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-6">
-        <PageHeader
-          label={isToday ? "Today" : dayLabel(date)}
-          meta={
-            loaded && locked ? (
-              <span className="text-protein">Day locked</span>
-            ) : undefined
-          }
-        >
-          <DayNav date={date} onChange={setDate} />
-        </PageHeader>
+    <div className={`${t.today} flex w-full flex-1 flex-col overflow-x-clip`}>
+      <Atmosphere progress={loaded ? progress : 0} locked={loaded && locked} />
+      <main className="mx-auto w-full max-w-md flex-1 px-5 pb-8">
+        <DayHeader date={date} onChange={setDate} />
 
         {day.isError || goal.isError ? (
-          <p className="mt-8 text-center text-sm text-alert">
+          <p className="mt-16 text-center text-[15px] text-white/60">
             Couldn&apos;t load this day. Check the connection and try again.
           </p>
         ) : !score || !targets ? (
-          <p className="mt-8 text-center text-sm text-text-faint">Loading…</p>
+          <p className="mt-16 text-center text-[15px] text-white/40">Loading…</p>
         ) : (
           <>
-            <section aria-label="Energy and macros" className={`${homeStyles.stage} pt-4`}>
-              <div className={homeStyles.heroSlot}>
-                <Aura
-                  ref={auraRef}
-                  className={auraClassName}
-                  state={auraStateFor(totals, targets, score)}
-                />
-                {/* Scaled on scroll: must never hold fixed-position children. */}
-                <div ref={heroRef} className={heroClassName}>
-                  <HeroRing
-                    consumed={totals.energy_kcal ?? 0}
-                    target={targets.kcal}
-                    locked={locked}
-                    lockMoment={moments.dayLocked?.id ?? null}
-                    chip={chip}
-                  />
-                </div>
-              </div>
-              {/* No top margin: the ring box already ends ~20px below "to go". */}
-              <MacroPills
-                macros={{
-                  protein: { value: totals.protein_g ?? 0, target: targets.protein_g },
-                  carbs: { value: totals.carbs_g ?? 0, target: targets.carbs_g },
-                  fat: { value: totals.fat_g ?? 0, target: targets.fat_g },
-                }}
-                pulse={moments.pulse}
+            <section aria-label="Energy and macros" className="mt-6">
+              <HeroRing
+                consumed={totals.energy_kcal ?? 0}
+                target={targets.kcal}
+                locked={locked}
+                lockMoment={moments.dayLocked?.id ?? null}
+                chip={chip}
               />
             </section>
 
-            {/* The feed: generous rhythm, each card revealed once in order. */}
-            <div className="mt-10 space-y-5">
+            <OneBigThing
+              className="-mt-6 px-2"
+              totals={totals}
+              macroTargets={targets}
+              microScore={score}
+              locked={locked}
+              isToday={isToday}
+              hasEntries={entries.length > 0}
+              emphasized={emphasizedKeys(goal.data!.activePresets)}
+            />
+
+            <MacroLines
+              className="mt-10"
+              macros={{
+                protein: { value: totals.protein_g ?? 0, target: targets.protein_g },
+                carbs: { value: totals.carbs_g ?? 0, target: targets.carbs_g },
+                fat: { value: totals.fat_g ?? 0, target: targets.fat_g },
+              }}
+              pulse={moments.pulse}
+            />
+
+            {/* Below the hero: plain sections on the background, revealed once. */}
+            <div className="mt-14 space-y-12">
               <div className="boot-reveal" style={{ "--i": 1 } as CSSProperties}>
-                <OneBigThing
-                  totals={totals}
-                  macroTargets={targets}
-                  microScore={score}
-                  locked={locked}
+                <DayTimeline
+                  key={date}
+                  entries={entries}
+                  date={date}
                   isToday={isToday}
-                  hasEntries={entries.length > 0}
-                  emphasized={emphasizedKeys(goal.data!.activePresets)}
+                  title="Meals"
+                  rowAction={(entry) =>
+                    canLogAgain(entry.date) ? <LogAgainButton entry={entry} /> : null
+                  }
                 />
               </div>
 
@@ -187,19 +202,6 @@ function Dashboard({ today }: { today: string }) {
               </div>
 
               <div className="boot-reveal" style={{ "--i": 3 } as CSSProperties}>
-                <DayTimeline
-                  key={date}
-                  entries={entries}
-                  date={date}
-                  isToday={isToday}
-                  title={isToday ? "Today's meals" : "Meals"}
-                  rowAction={(entry) =>
-                    canLogAgain(entry.date) ? <LogAgainButton entry={entry} /> : null
-                  }
-                />
-              </div>
-
-              <div className="boot-reveal" style={{ "--i": 4 } as CSSProperties}>
                 <Contributors
                   key={date}
                   score={score}
@@ -210,10 +212,11 @@ function Dashboard({ today }: { today: string }) {
                 />
               </div>
 
-              <div className="boot-reveal" style={{ "--i": 5 } as CSSProperties}>
+              <WeighInPrompt date={date} />
+
+              <div className="boot-reveal" style={{ "--i": 4 } as CSSProperties}>
                 <WeeklyWrappedButton />
               </div>
-              <WeighInPrompt date={date} />
             </div>
           </>
         )}

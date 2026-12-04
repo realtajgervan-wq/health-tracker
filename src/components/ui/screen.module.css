@@ -1,0 +1,225 @@
+/*
+ * Shared type and touch styles for the screens rebuilt after
+ * design-refs/ANALYSIS.md (Body, Goals, Settings): content set directly on the
+ * scenery photo, no cards. Today keeps its own copies in today.module.css.
+ * One typeface; secondary text at about 60% white, tertiary at about 45%.
+ */
+
+.sectionTitle {
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.sectionMeta {
+  font-size: 13px;
+  color: rgb(238 241 246 / 0.45);
+}
+
+/* A hero figure: large, light, calm (Today's ring readout). */
+.bigNumber {
+  font-size: 76px;
+  line-height: 1;
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  color: #fff;
+  text-shadow: 0 6px 30px rgb(0 0 0 / 0.28);
+}
+
+.bigLabel {
+  font-size: 15px;
+  line-height: 1.3;
+  color: rgb(238 241 246 / 0.74);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
+}
+
+/* A row figure (the macro row's value). */
+.figure {
+  font-size: 22px;
+  line-height: 1.1;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.figureLabel {
+  font-size: 13px;
+  line-height: 1.25;
+  color: rgb(238 241 246 / 0.62);
+}
+
+.text2 {
+  color: rgb(238 241 246 / 0.62);
+}
+
+.text3 {
+  color: rgb(238 241 246 / 0.45);
+}
+
+/* Thin progress line (Today's macro lines). */
+.line {
+  position: relative;
+  height: 2px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.lineFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.9);
+  transform-origin: left center;
+  transition: transform 1100ms var(--ease-out);
+}
+
+/* Gentle press feedback for anything tappable. */
+.press {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease-out,
+    opacity 160ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.press:active {
+  transform: scale(0.97);
+}
+
+.row {
+  border-radius: 14px;
+}
+
+.row:active {
+  background-color: rgb(255 255 255 / 0.05);
+  transform: scale(0.99);
+}
+
+/* Hairline between list rows: soft, inset, never a card border. */
+.divided > * + * {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press,
+  .row,
+  .lineFill {
+    transition: none;
+  }
+
+  .press:active,
+  .row:active {
+    transform: none;
+  }
+}
+
+/* Strips one GlassCard root (fill, border, glow, padding) so a reused
+ * editor's content sits straight on the photo. Direct children only: glass
+ * pills inside keep their capsule. */
+.flat > :global(.glass) {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* Content that opens in place (a row's chart, a collapsed list). */
+.reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 420ms var(--ease-out),
+    opacity 300ms ease-out;
+}
+
+.reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.reveal > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chevron {
+  transition: transform 300ms var(--ease-out);
+}
+
+.chevron[data-open="true"] {
+  transform: rotate(90deg);
+}
+
+/* Bottom sheet (Sheet.tsx, a native modal <dialog> in the top layer): frosted
+ * glass rising from the bottom edge, soft shadow, no border. */
+.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 85dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  color: #fff;
+  background: rgb(28 32 38 / 0.82);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: 0 -20px 60px -20px rgb(0 0 0 / 0.7);
+  transform: translateY(0);
+  transition:
+    transform 420ms var(--ease-out),
+    overlay 420ms allow-discrete,
+    display 420ms allow-discrete;
+}
+
+.sheet:not([open]) {
+  transform: translateY(100%);
+}
+
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+}
+
+.sheet::backdrop {
+  background: rgb(4 6 8 / 0.5);
+  opacity: 1;
+  transition:
+    opacity 300ms ease-out,
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+.sheet:not([open])::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .chevron,
+  .sheet,
+  .sheet::backdrop {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sheet {
+    background: rgb(28 32 38);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

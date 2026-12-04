@@ -254,7 +254,7 @@
  * :focus-visible on every focus, touch included). Unlayered + class
  * specificity, so it wins over the global :focus-visible rule. */
 .field:focus-visible {
-  outline: 2px solid rgb(45 230 214 / 0.55);
+  outline: 2px solid rgb(154 219 228 / 0.55);
   outline-offset: -1px;
   border-color: transparent;
 }

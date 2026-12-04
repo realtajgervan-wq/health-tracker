@@ -91,77 +91,6 @@
   }
 }
 
-/* ------------------------------------------------- day locked: center word */
-
-/* The readout steps aside for --dur-moment while "DAY LOCKED" holds the
- * center, then returns. The readout stays MOUNTED (so its count-up doesn't
- * restart from 0); only its opacity dips. */
-.readoutSlot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.readoutSlot[data-moment="true"] {
-  animation: readout-step-aside var(--dur-moment) var(--ease-out) 1;
-}
-
-@keyframes readout-step-aside {
-  0% {
-    opacity: 1;
-  }
-  12% {
-    opacity: 0;
-  }
-  86% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-.lockWord {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  pointer-events: none;
-  opacity: 0;
-  animation: lock-word var(--dur-moment) var(--ease-out) both;
-}
-
-@keyframes lock-word {
-  0% {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  16% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  84% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1);
-  }
-}
-
-/* A short lit hairline under the word: accent into indigo. Static. */
-.lockRule {
-  width: 44px;
-  height: 1px;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, transparent, var(--color-accent), var(--color-protein), transparent);
-}
-
 /* ------------------------------------------------------------- delta chip */
 
 /* Quiet log feedback: rises ~12px and fades over ~1.2s. Not queued. */
@@ -211,7 +140,7 @@
   border-radius: 9999px;
   background: radial-gradient(
     closest-side,
-    rgb(45 230 214 / 0.75),
+    rgb(154 219 228 / 0.75),
     rgb(108 108 255 / 0.3) 60%,
     transparent
   );
@@ -246,13 +175,8 @@
 @media (prefers-reduced-motion: reduce) {
   .sweepSvg,
   .particles,
-  .lockWord,
   .weekGlow {
     display: none;
-  }
-
-  .readoutSlot[data-moment="true"] {
-    animation: none;
   }
 
   .chip {

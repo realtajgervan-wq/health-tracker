@@ -20,6 +20,7 @@ import { useActiveCelebration } from "@/components/motion/RewardProvider";
 import { useReducedMotion } from "@/components/motion/useReducedMotion";
 import s from "./feed.module.css";
 import m from "./moments.module.css";
+import t from "./today.module.css";
 
 // Week strip (DESIGN-v2 §Reward moments item 4): seven pips Mon-Sun (empty
 // dot, logged ring, locked glow), "N of 7 days locked" and the logging streak.
@@ -151,10 +152,10 @@ export function WeekStrip({
   const complete = !week.isLoading && week.allLogged;
 
   return (
-    <section aria-labelledby="week-strip-title" className={`glass p-4 ${className}`}>
-      <div className="flex items-start justify-between gap-3 px-1">
+    <section aria-labelledby="week-strip-title" className={className}>
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="week-strip-title" className="text-body font-medium text-text">
+          <h2 id="week-strip-title" className={t.sectionTitle}>
             This week
           </h2>
           {complete && <p className="mt-0.5 text-label text-accent">Week complete</p>}
@@ -167,7 +168,7 @@ export function WeekStrip({
             </p>
           )}
         </div>
-        <p className="num pt-0.5 text-label text-text-muted">
+        <p className={`num pt-0.5 ${t.sectionMeta}`}>
           {week.isLoading ? (
             <span className="text-text-faint">…</span>
           ) : (
@@ -178,7 +179,7 @@ export function WeekStrip({
         </p>
       </div>
 
-      <ul className="mt-2 flex justify-between">
+      <ul className="-mx-2 mt-3 flex justify-between">
         {week.pips.map((pip, i) => (
           <li key={pip.date}>
             <button
@@ -191,12 +192,12 @@ export function WeekStrip({
             >
               <span
                 aria-hidden
-                className={`font-mono text-micro uppercase leading-none ${
+                className={`text-[12px] leading-none ${
                   pip.isToday
-                    ? "text-text"
+                    ? "font-medium text-white"
                     : pip.isFuture
-                      ? "text-text-faint/60"
-                      : "text-text-faint"
+                      ? "text-white/25"
+                      : "text-white/45"
                 }`}
               >
                 {weekdayLetter(pip.date)}

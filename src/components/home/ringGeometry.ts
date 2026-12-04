@@ -1,4 +1,4 @@
-// Pure geometry for the home dials (HeroRing, MacroPills). No React, no DOM,
+// Pure geometry for the home dial (HeroRing) and its Day-locked moment. No React, no DOM,
 // so it's unit-tested on its own. Angles are in degrees with 0 at 12 o'clock
 // and positive clockwise, which is also the sense of CSS `rotate()`, so the
 // comet can ride the arc as a transform instead of a path recompute.

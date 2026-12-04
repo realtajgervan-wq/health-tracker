@@ -16,7 +16,7 @@ import {
   CardNote,
   ErrorNote,
   ICON_STROKE,
-  MonoLabel,
+  FieldLabel,
   Segmented,
   fieldClass,
 } from "./form";
@@ -114,7 +114,7 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
       <div className="mt-5 flex flex-col gap-4">
         <div className="flex gap-3">
           <label className="w-24 shrink-0">
-            <MonoLabel className="mb-1.5 block">Age</MonoLabel>
+            <FieldLabel className="mb-1.5 block">Age</FieldLabel>
             <input
               type="number"
               inputMode="numeric"
@@ -127,9 +127,9 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
             />
           </label>
           <div className="min-w-0 flex-1">
-            <MonoLabel as="p" className="mb-1.5">
+            <FieldLabel as="p" className="mb-1.5">
               Sex
-            </MonoLabel>
+            </FieldLabel>
             <Segmented
               label="Sex"
               value={sex}
@@ -143,9 +143,9 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
         </div>
 
         <div>
-          <MonoLabel as="p" className="mb-1.5">
+          <FieldLabel as="p" className="mb-1.5">
             Units
-          </MonoLabel>
+          </FieldLabel>
           <Segmented
             label="Units"
             value={units}
@@ -158,9 +158,9 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
         </div>
 
         <div>
-          <MonoLabel as="p" className="mb-1.5">
+          <FieldLabel as="p" className="mb-1.5">
             Height
-          </MonoLabel>
+          </FieldLabel>
           {units === "metric" ? (
             <label className="flex items-center gap-2.5">
               <input
@@ -174,7 +174,7 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
                 className={`${fieldClass} w-36`}
                 aria-label="Height in centimeters"
               />
-              <MonoLabel>cm</MonoLabel>
+              <FieldLabel>cm</FieldLabel>
             </label>
           ) : (
             <div className="flex items-center gap-2.5">
@@ -189,7 +189,7 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
                 className={`${fieldClass} w-20`}
                 aria-label="Height feet"
               />
-              <MonoLabel>ft</MonoLabel>
+              <FieldLabel>ft</FieldLabel>
               <input
                 type="number"
                 inputMode="numeric"
@@ -203,13 +203,13 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
                 className={`${fieldClass} w-20`}
                 aria-label="Height inches"
               />
-              <MonoLabel>in</MonoLabel>
+              <FieldLabel>in</FieldLabel>
             </div>
           )}
         </div>
 
         <label>
-          <MonoLabel className="mb-1.5 block">Activity level</MonoLabel>
+          <FieldLabel className="mb-1.5 block">Activity level</FieldLabel>
           <span className="relative block">
             <select
               value={activity}

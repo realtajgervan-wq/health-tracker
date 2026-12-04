@@ -46,7 +46,7 @@ describe("bigThing", () => {
   it("locked → 'Day locked.' with protein and calories on target", () => {
     const out = run({ totals: totals(2350, 168) });
     expect(out.title).toBe("Day locked.");
-    expect(out.detail).toBe("Protein 168 g, calories on target.");
+    expect(out.detail).toBe("Protein and calories both landed.");
   });
 
   it("locked wins over the late-night and past-day branches", () => {
@@ -54,9 +54,9 @@ describe("bigThing", () => {
     expect(run({ totals: totals(2350, 170), isToday: false }).title).toBe("Day locked.");
   });
 
-  it("past day → neutral summary", () => {
-    const out = run({ isToday: false, totals: totals(2050, 140) });
-    expect(out.title).toBe("140 g protein, 2,050 kcal logged.");
+  it("past day → neutral summary in words (the numbers are on screen)", () => {
+    expect(run({ isToday: false, totals: totals(2050, 140) }).title).toBe("Logged this day.");
+    expect(run({ isToday: false, totals: totals(1500, 170) }).title).toBe("Protein target met.");
   });
 
   it("past day with nothing logged → plain fact", () => {
@@ -68,7 +68,7 @@ describe("bigThing", () => {
   it("no entries before 21:00 → invitation", () => {
     const out = run({ hasEntries: false, totals: totals(null, null), hour: 8 });
     expect(out.title).toBe("Log your first meal to start the day.");
-    expect(out.detail).toBe("Today's targets: 168 g protein, 2,400 kcal.");
+    expect(out.detail).toBe("Meals you log show up below.");
   });
 
   it("no entries from 21:00 → calm fact, no push", () => {
@@ -79,20 +79,20 @@ describe("bigThing", () => {
 
   it("from 21:00 → summary of the day, never 'to go'", () => {
     const out = run({ hour: 22, totals: totals(2050, 140) });
-    expect(out.title).toBe("Today: 140 g protein, 2,050 kcal logged.");
+    expect(out.title).toBe("Logged today.");
     expect(`${out.title} ${out.detail ?? ""}`).not.toMatch(/to go|past target/);
   });
 
   it("late summary states only what's already true", () => {
     const out = run({ hour: 21, totals: totals(1500, 170) });
-    expect(out.title).toBe("Today: 170 g protein, 1,500 kcal logged.");
-    expect(out.detail).toBe("Protein target met.");
+    expect(out.title).toBe("Protein target met.");
+    expect(out.detail).toBeUndefined();
   });
 
   it("protein under target → grams to go (the lock criterion leads)", () => {
     const out = run({ totals: totals(1800, 126) });
     expect(out.title).toBe("42 g protein to go.");
-    expect(out.detail).toBe("126 of 168 g so far.");
+    expect(out.detail).toBeUndefined();
   });
 
   it("protein leads even when calories are also under", () => {
