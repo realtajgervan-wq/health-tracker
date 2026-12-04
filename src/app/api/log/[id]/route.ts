@@ -1,13 +1,16 @@
 import { type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isMeal, type Meal } from "@/lib/log/types";
-import { ENTRY_INCLUDE, toLogEntryDTO } from "@/lib/log/server";
+import { parseEntryPatch } from "@/lib/log/input";
+import { localTimeToDb } from "@/lib/log/time";
+import { dayToDbDate, ENTRY_INCLUDE, toLogEntryDTO } from "@/lib/log/server";
 
 function isNotFound(error: unknown): boolean {
   return (error as { code?: string }).code === "P2025";
 }
 
+// PATCH /api/log/[id] { gramsConsumed?, loggedAt?, meal? }
+// loggedAt changes the time; on another day it's a move (date follows it).
 export async function PATCH(
   request: NextRequest,
   ctx: RouteContext<"/api/log/[id]">,
@@ -24,33 +27,20 @@ export async function PATCH(
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { gramsConsumed, meal } = (body ?? {}) as Record<string, unknown>;
-  const data: { gramsConsumed?: number; meal?: Meal } = {};
-
-  if (gramsConsumed !== undefined) {
-    if (typeof gramsConsumed !== "number" || !Number.isFinite(gramsConsumed) || gramsConsumed <= 0) {
-      return Response.json({ error: "gramsConsumed must be a positive number" }, { status: 400 });
-    }
-    data.gramsConsumed = gramsConsumed;
-  }
-  if (meal !== undefined) {
-    if (!isMeal(meal)) {
-      return Response.json(
-        { error: "meal must be breakfast | lunch | dinner | snack" },
-        { status: 400 },
-      );
-    }
-    data.meal = meal;
-  }
-  if (Object.keys(data).length === 0) {
-    return Response.json({ error: "Nothing to update" }, { status: 400 });
-  }
+  const parsed = parseEntryPatch(body);
+  if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
+  const { gramsConsumed, meal, loggedAt, date } = parsed.value;
 
   try {
     // Scoped by owner: another user's entry id is simply "not found".
     const row = await prisma.logEntry.update({
       where: { id, userId },
-      data,
+      data: {
+        ...(gramsConsumed !== undefined && { gramsConsumed }),
+        ...(meal !== undefined && { meal }),
+        ...(loggedAt !== undefined && { loggedAt: localTimeToDb(loggedAt) }),
+        ...(date !== undefined && { date: dayToDbDate(date) }),
+      },
       include: ENTRY_INCLUDE,
     });
     return Response.json({ entry: toLogEntryDTO(row) });

@@ -14,7 +14,7 @@
 
 import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { addDays, dayLabel, todayLocal } from "@/lib/date";
+import { addDays, DAY_RE, dayLabel, todayLocal } from "@/lib/date";
 import { scaleProfile, sumProfiles } from "@/lib/food/scale";
 import { scoreDay } from "@/lib/goals/score";
 import { isDayLocked } from "@/lib/rewards/criteria";
@@ -30,12 +30,12 @@ import { OneBigThing } from "@/components/home/OneBigThing";
 import { WeekStrip, useWeekStatus } from "@/components/home/WeekStrip";
 import { useDayMoments } from "@/components/home/useDayMoments";
 import { useLastSeen } from "@/components/home/useLastSeen";
-import { DayTimeline } from "@/components/home/DayTimeline";
+import { DayTimeline } from "@/components/log/timeline/DayTimeline";
+import { useViewedDay } from "@/components/log/AddFlow";
 import { Contributors } from "@/components/home/Contributors";
 import { WeighInPrompt } from "@/components/dashboard/WeighInPrompt";
 import { SetupPrompt } from "@/components/home/SetupPrompt";
 import { WeeklyWrappedButton } from "@/components/progress/WeeklyWrapped";
-import { LogAgainButton, canLogAgain } from "@/components/log/LogAgainButton";
 
 // "Today" is decided on the client only. This route is prerendered at build
 // time, so reading the clock during SSR would bake the build day into the
@@ -103,8 +103,19 @@ function DayHeader({ date, onChange }: { date: string; onChange: (d: string) => 
   );
 }
 
+/** ?date=YYYY-MM-DD (old /log links land here), consumed once. Client only:
+ *  Dashboard never renders on the server. */
+function initialDate(today: string): string {
+  const raw = new URLSearchParams(window.location.search).get("date");
+  if (!raw) return today;
+  window.history.replaceState(null, "", "/");
+  return DAY_RE.test(raw) ? raw : today;
+}
+
 function Dashboard({ today }: { today: string }) {
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() => initialDate(today));
+  // The + button logs onto the day on screen.
+  useViewedDay(date);
   const day = useDayLog(date);
   const goal = useGoal();
 
@@ -187,16 +198,7 @@ function Dashboard({ today }: { today: string }) {
             {/* Below the hero: plain sections on the background, revealed once. */}
             <div className="mt-14 space-y-12">
               <div className="boot-reveal" style={{ "--i": 1 } as CSSProperties}>
-                <DayTimeline
-                  key={date}
-                  entries={entries}
-                  date={date}
-                  isToday={isToday}
-                  title="Meals"
-                  rowAction={(entry) =>
-                    canLogAgain(entry.date) ? <LogAgainButton entry={entry} /> : null
-                  }
-                />
+                <DayTimeline key={date} entries={entries} date={date} isToday={isToday} />
               </div>
 
               <div className="boot-reveal" style={{ "--i": 2 } as CSSProperties}>

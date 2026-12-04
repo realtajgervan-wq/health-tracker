@@ -3,7 +3,14 @@
 import { profileFromRow } from "@/lib/food/cache";
 import type { ServingOption } from "@/lib/food/types";
 import type { Prisma } from "@/generated/prisma/client";
+import { dbToLocalTime } from "./time";
 import { isMeal, type LogEntryDTO } from "./types";
+
+/** Day view order: by time eaten, then insertion (cuids are time-sortable). */
+export const ENTRY_ORDER = [
+  { loggedAt: "asc" },
+  { id: "asc" },
+] satisfies Prisma.LogEntryOrderByWithRelationInput[];
 
 export const ENTRY_INCLUDE = {
   food: { include: { per100g: true } },
@@ -36,6 +43,7 @@ export function toLogEntryDTO(row: EntryRow): LogEntryDTO {
   return {
     id: row.id,
     date: rowDay(row.date),
+    loggedAt: dbToLocalTime(row.loggedAt),
     meal: row.meal,
     gramsConsumed: row.gramsConsumed,
     food: {

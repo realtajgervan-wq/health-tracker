@@ -201,3 +201,48 @@ keep it invite-only.
   delete from foods where owner_id = '<uid>';
   ```
   Then delete their `<uid>/` folder in the `progress-photos` bucket.
+
+---
+
+# Time-based log, quick add, food icons (branch `timeline-log`)
+
+Nothing here was applied for you. The branch adds small, **additive**
+migrations: new columns and an enum value only, nothing dropped or renamed.
+Old code keeps working against the migrated database, so you can apply them
+before or after deploying.
+
+Back up first (step 0 above), then from your machine:
+
+```bash
+npx prisma migrate deploy      # uses DIRECT_URL from .env.local
+```
+
+## A. `20261205090000_log_logged_at`: when each entry was eaten
+
+- Adds `log_entries.logged_at`, the time eaten, as **local wall-clock time**
+  (like the `date` column beside it: 8:15 means 8:15 on the person's own
+  clock). Default `now()`.
+- Backfills every existing row:
+  1. `created_at` in local time, when that falls on the entry's own `date`
+     (it was logged the day it was eaten, so the clock time is real);
+  2. otherwise a typical time for its old meal: breakfast 08:00, lunch 12:30,
+     snack 15:30, dinner 18:30.
+- Adds an index on `(user_id, date, logged_at)` for the day view.
+- Keeps `meal`. The app no longer asks for one; it derives it from the time,
+  so old data, old clients and anything reading `meal` keep working.
+
+**Before applying, check the timezone.** Step 1 needs one timezone to turn
+`created_at` (stored in UTC) into local time. The migration uses
+`'America/Toronto'`. If you're elsewhere, open
+`prisma/migrations/20261205090000_log_logged_at/migration.sql` and replace both
+`'America/Toronto'` with your zone (e.g. `'America/Vancouver'`). A wrong zone can
+only shift backfilled clock times. It never moves an entry to another day,
+because rows whose converted time lands on a different day fall back to the
+meal's typical time. Friends in other timezones get the same treatment for
+their old rows; everything logged after the deploy uses each phone's own clock.
+
+To check afterwards:
+
+```sql
+select date, meal, logged_at from log_entries order by logged_at desc limit 20;
+```

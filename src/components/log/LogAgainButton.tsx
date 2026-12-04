@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { Check, Repeat2 } from "lucide-react";
 import { addDays, todayLocal } from "@/lib/date";
 import type { LogEntryDTO } from "@/lib/log/types";
+import { nowLocal } from "@/lib/log/time";
 import { useAddEntry } from "./hooks";
 import s from "./log.module.css";
 
 // One-tap "Log again" (DESIGN-v2 §Faster logging): adds the same food, same
-// grams, same meal to TODAY. Standalone: it owns its mutation, so it can sit in
+// grams, to TODAY at the current time. Standalone: it owns its mutation, so it can sit in
 // any list (the /log day view, the Today timeline). Quiet success: the icon
 // turns to a check for a moment and screen readers hear "Logged again"; the
 // quiet feedback channel and log tick fire from useAddEntry.
@@ -32,7 +33,7 @@ export function LogAgainButton({
   onLogged?: (created: LogEntryDTO) => void;
   className?: string;
 }) {
-  const add = useAddEntry(todayLocal());
+  const add = useAddEntry();
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export function LogAgainButton({
   function logAgain() {
     if (add.isPending) return;
     add.mutate(
-      { meal: entry.meal, foodId: entry.food.id, gramsConsumed: entry.gramsConsumed },
+      { foodId: entry.food.id, gramsConsumed: entry.gramsConsumed, loggedAt: nowLocal() },
       {
         onSuccess: (created) => {
           setDone(true);

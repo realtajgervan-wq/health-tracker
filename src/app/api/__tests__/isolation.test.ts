@@ -66,6 +66,8 @@ vi.mock("@/lib/food/off", () => ({ lookupOffBarcode: async () => null }));
 import * as logRoute from "@/app/api/log/route";
 import * as logIdRoute from "@/app/api/log/[id]/route";
 import * as recentRoute from "@/app/api/log/recent/route";
+import * as copyRoute from "@/app/api/log/copy/route";
+import * as moveRoute from "@/app/api/log/move/route";
 import * as progressRoute from "@/app/api/progress/route";
 import * as goalsRoute from "@/app/api/goals/route";
 import * as profileRoute from "@/app/api/profile/route";
@@ -136,6 +138,8 @@ describe("every route needs a session", () => {
     ["PATCH /api/log/[id]", () => logIdRoute.PATCH(send("/api/log/x", "PATCH", {}), ctx({ id: "x" }))],
     ["DELETE /api/log/[id]", () => logIdRoute.DELETE(send("/api/log/x", "DELETE"), ctx({ id: "x" }))],
     ["GET /api/log/recent", () => recentRoute.GET(get("/api/log/recent"))],
+    ["POST /api/log/copy", () => copyRoute.POST(send("/api/log/copy", "POST", {}))],
+    ["POST /api/log/move", () => moveRoute.POST(send("/api/log/move", "POST", {}))],
     ["GET /api/progress", () => progressRoute.GET(get(`/api/progress?from=${DAY}&to=${DAY}`))],
     ["GET /api/goals", () => goalsRoute.GET()],
     ["PUT /api/goals", () => goalsRoute.PUT(send("/api/goals", "PUT", {}))],
@@ -242,6 +246,111 @@ describe("food log", () => {
     expect(patch.status).toBe(200);
     const del = await logIdRoute.DELETE(send(`/api/log/${entry.id}`, "DELETE"), ctx({ id: entry.id }));
     expect(del.status).toBe(204);
+  });
+});
+
+describe("moving and copying entries", () => {
+  type Entry = { id: string; date: string; loggedAt: string; meal: string; gramsConsumed: number };
+  const log = async (foodId: string, loggedAt: string, grams = 100) =>
+    (
+      await json<{ entry: Entry }>(
+        await logRoute.POST(send("/api/log", "POST", { date: loggedAt.slice(0, 10), loggedAt, foodId, gramsConsumed: grams })),
+      )
+    ).entry;
+
+  it("B can't move A's entry to another time or day", async () => {
+    const foodId = await seedSharedFood();
+    as(A);
+    const entry = await log(foodId, `${DAY}T08:15`);
+
+    as(B);
+    for (const body of [{ loggedAt: `${DAY}T19:00` }, { loggedAt: "2026-12-01T08:15" }]) {
+      const res = await logIdRoute.PATCH(send(`/api/log/${entry.id}`, "PATCH", body), ctx({ id: entry.id }));
+      expect(res.status).toBe(404);
+    }
+    // Still exactly where A left it.
+    const row = h.db.tables.logEntry.find((r) => r.id === entry.id)!;
+    expect((row.loggedAt as Date).toISOString().slice(0, 16)).toBe(`${DAY}T08:15`);
+    expect((row.date as Date).toISOString().slice(0, 10)).toBe(DAY);
+    expect(row.userId).toBe(A);
+  });
+
+  it("B can't move A's meal as a group, alone or mixed in with their own", async () => {
+    const foodId = await seedSharedFood();
+    as(A);
+    const a1 = await log(foodId, `${DAY}T12:30`);
+    as(B);
+    const b1 = await log(foodId, `${DAY}T13:00`);
+
+    for (const ids of [[a1.id], [b1.id, a1.id]]) {
+      const res = await moveRoute.POST(send("/api/log/move", "POST", { ids, loggedAt: "2026-12-01T07:00" }));
+      expect(res.status).toBe(404);
+    }
+    // Neither A's nor B's entry moved.
+    const times = h.db.tables.logEntry.map((r) => (r.loggedAt as Date).toISOString().slice(0, 16)).sort();
+    expect(times).toEqual([`${DAY}T12:30`, `${DAY}T13:00`]);
+
+    // B can move their own.
+    const own = await moveRoute.POST(send("/api/log/move", "POST", { ids: [b1.id], loggedAt: "2026-12-01T07:00" }));
+    expect(own.status).toBe(200);
+    expect((await json<{ entries: Entry[] }>(own)).entries[0]).toMatchObject({ date: "2026-12-01", meal: "breakfast" });
+  });
+
+  it("B can't copy A's entries, alone or mixed in with their own", async () => {
+    const foodId = await seedSharedFood();
+    as(A);
+    const a1 = await log(foodId, `${DAY}T12:30`);
+    const a2 = await log(foodId, `${DAY}T12:40`);
+    as(B);
+    const b1 = await log(foodId, `${DAY}T13:00`);
+
+    const onlyA = await copyRoute.POST(send("/api/log/copy", "POST", { ids: [a1.id, a2.id], loggedAt: "2026-12-05T12:00" }));
+    expect(onlyA.status).toBe(404);
+    const mixed = await copyRoute.POST(send("/api/log/copy", "POST", { ids: [b1.id, a1.id], loggedAt: "2026-12-05T12:00" }));
+    expect(mixed.status).toBe(404);
+
+    // Nothing was created for anyone.
+    expect(h.db.tables.logEntry).toHaveLength(3);
+    as(A);
+    const aNext = await json<{ entries: unknown[] }>(await logRoute.GET(get("/api/log?date=2026-12-05")));
+    expect(aNext.entries).toEqual([]);
+  });
+
+  it("the owner can change the time, move to another day, and copy a meal", async () => {
+    const foodId = await seedSharedFood();
+    as(A);
+    const e1 = await log(foodId, `${DAY}T12:30`, 150);
+    const e2 = await log(foodId, `${DAY}T12:50`, 50);
+    expect(e1.meal).toBe("lunch"); // derived from the time, none sent
+
+    const later = await logIdRoute.PATCH(send(`/api/log/${e1.id}`, "PATCH", { loggedAt: `${DAY}T19:05` }), ctx({ id: e1.id }));
+    expect(later.status).toBe(200);
+    const moved = (await json<{ entry: Entry }>(later)).entry;
+    expect(moved).toMatchObject({ date: DAY, loggedAt: `${DAY}T19:05`, meal: "dinner" });
+
+    const otherDay = await logIdRoute.PATCH(send(`/api/log/${e1.id}`, "PATCH", { loggedAt: "2026-12-03T08:00" }), ctx({ id: e1.id }));
+    expect((await json<{ entry: Entry }>(otherDay)).entry).toMatchObject({ date: "2026-12-03", loggedAt: "2026-12-03T08:00" });
+
+    const copy = await copyRoute.POST(send("/api/log/copy", "POST", { ids: [e2.id, e1.id], loggedAt: "2026-12-06T18:00" }));
+    expect(copy.status).toBe(201);
+    const { entries } = await json<{ entries: Entry[] }>(copy);
+    // e1 (Dec 3, 08:00) is earliest, so it lands at 18:00; e2 keeps its offset
+    // (a day later) but is clamped to the target day.
+    expect(entries.map((e) => [e.date, e.loggedAt, e.gramsConsumed])).toEqual([
+      ["2026-12-06", "2026-12-06T18:00", 150],
+      ["2026-12-06", "2026-12-06T23:59", 50],
+    ]);
+    expect(h.db.tables.logEntry.filter((r) => r.userId === A)).toHaveLength(4);
+  });
+
+  it("copies keep the source's spacing on the target day", async () => {
+    const foodId = await seedSharedFood();
+    as(A);
+    const e1 = await log(foodId, `${DAY}T08:00`);
+    const e2 = await log(foodId, `${DAY}T08:20`);
+    const res = await copyRoute.POST(send("/api/log/copy", "POST", { ids: [e1.id, e2.id], loggedAt: "2026-12-05T09:00" }));
+    const { entries } = await json<{ entries: Entry[] }>(res);
+    expect(entries.map((e) => e.loggedAt)).toEqual(["2026-12-05T09:00", "2026-12-05T09:20"]);
   });
 });
 

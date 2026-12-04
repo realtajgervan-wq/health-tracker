@@ -21,6 +21,9 @@ export interface LogFood {
 export interface LogEntryDTO {
   id: string;
   date: string; // local calendar day, YYYY-MM-DD
+  /** When it was eaten: local wall-clock "YYYY-MM-DDTHH:MM", on `date`. */
+  loggedAt: string;
+  /** Legacy meal slot, derived from the time; the UI never asks for it. */
   meal: Meal;
   gramsConsumed: number;
   food: LogFood;

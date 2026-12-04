@@ -9,6 +9,7 @@ function entry(foodId: string, grams: number, meal: Meal = "lunch", date = "2026
   return {
     id: `e${seq}`,
     date,
+    loggedAt: `${date}T12:30`,
     meal,
     gramsConsumed: grams,
     food: {

@@ -178,6 +178,19 @@
     display 420ms allow-discrete;
 }
 
+/* The sheet takes focus itself on open (Sheet.tsx); no ring for that. */
+.sheet:focus-visible {
+  outline: none;
+}
+
+/* Tall sheets scroll inside (not on the dialog: WebKit drops the backdrop
+ * blur on a scrolling dialog). */
+.sheetScroll {
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .sheet:not([open]) {
   transform: translateY(100%);
 }

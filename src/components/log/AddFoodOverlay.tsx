@@ -4,20 +4,22 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, Search, X } from "lucide-react";
 import type { CachedFood } from "@/lib/food";
 import { scaleProfile } from "@/lib/food/scale";
-import { MEALS, type LogEntryDTO, type Meal } from "@/lib/log/types";
+import type { LogEntryDTO } from "@/lib/log/types";
+import { formatClock } from "@/lib/log/time";
 import { Button } from "@/components/ui/Button";
 import { CustomFoodForm } from "./CustomFoodForm";
 import { useAddEntry, useFoodSearch, useRecentFoods } from "./hooks";
 import { FIELD, fmt, fmtMicro, LABEL, MICRO_LABELS, NUM_FIELD } from "./format";
 import { storedServing } from "./lastServing";
 import { HUE, MacroPill } from "./TotalsBar";
-import { useDefaultMeal } from "./useDefaultMeal";
+import { defaultTimeFor, TimePill } from "./when";
 import s from "./log.module.css";
 
 // Add-food bottom sheet (DESIGN-v2 §Faster logging). Opens focused on search
-// with a row of Recent chips: one tap logs that food with its last serving to
-// the chosen meal (default: by time of day) and the page offers Undo. Search
-// -> pick -> serving (remembered) -> add is the full path. Custom foods
+// with a row of Recent chips: one tap logs that food with its last serving at
+// the chosen time (default: now) and the page offers Undo. Search -> pick ->
+// serving (remembered) -> add is the full path. No meal to choose: the time
+// is all that's recorded. Custom foods
 // (SPEC §11): create from search, edit from the serving step.
 
 const STROKE = 1.75;
@@ -26,13 +28,11 @@ const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 export function AddFoodOverlay({
-  meal,
   date,
   onClose,
   onLogged,
 }: {
-  /** Meal to add to; null = the default meal for the time of day. */
-  meal: Meal | null;
+  /** The day to log onto (the time defaults to now on it). */
   date: string;
   onClose: () => void;
   /** Called with each entry created here (e.g. to show Undo). */
@@ -42,10 +42,8 @@ export function AddFoodOverlay({
   const [form, setForm] = useState<
     { mode: "create"; initialName: string } | { mode: "edit" } | null
   >(null);
-  const [picked, setPicked] = useState<Meal | null>(meal);
-  // Client-only (null during SSR/hydration), so the server's clock never leaks in.
-  const timeMeal = useDefaultMeal();
-  const current = picked ?? timeMeal;
+  // Mounted only after a tap (never during SSR), so reading the clock is safe.
+  const [loggedAt, setLoggedAt] = useState(() => defaultTimeFor(date));
 
   function back() {
     if (form) setForm(null); // create -> search, edit -> serving step
@@ -158,7 +156,12 @@ export function AddFoodOverlay({
           </button>
         </header>
 
-        {!form && <MealPicker value={current} onChange={setPicked} />}
+        {!form && (
+          <div className="flex items-center gap-3 px-5 pb-3">
+            <span className="text-[13px] text-white/55">When</span>
+            <TimePill value={loggedAt} onChange={setLoggedAt} />
+          </div>
+        )}
 
         {form ? (
           <CustomFoodForm
@@ -172,15 +175,13 @@ export function AddFoodOverlay({
         ) : selected ? (
           <ServingStep
             food={selected}
-            meal={current}
-            date={date}
+            loggedAt={loggedAt}
             onAdded={added}
             onEdit={selected.source === "custom" ? () => setForm({ mode: "edit" }) : undefined}
           />
         ) : (
           <SearchStep
-            meal={current}
-            date={date}
+            loggedAt={loggedAt}
             onPick={setSelected}
             onAdded={added}
             onCreate={(initialName) => setForm({ mode: "create", initialName })}
@@ -191,42 +192,13 @@ export function AddFoodOverlay({
   );
 }
 
-/** Which meal the food goes to. Defaults by time of day; one tap to change. */
-function MealPicker({ value, onChange }: { value: Meal | null; onChange: (m: Meal) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Meal" className="grid grid-cols-4 gap-1.5 px-5 pb-3">
-      {MEALS.map((m) => {
-        const on = value === m;
-        return (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(m)}
-            className={`min-h-11 rounded-full text-sm capitalize transition-[color,background-color,box-shadow] duration-[var(--dur-micro)] ${
-              on
-                ? "bg-accent/12 font-medium text-accent shadow-[inset_0_0_0_1px_rgb(154_219_228/0.35)]"
-                : "text-text-muted shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-text"
-            }`}
-          >
-            {m}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 function SearchStep({
-  meal,
-  date,
+  loggedAt,
   onPick,
   onAdded,
   onCreate,
 }: {
-  meal: Meal | null;
-  date: string;
+  loggedAt: string;
   onPick: (food: CachedFood) => void;
   onAdded: (entry: LogEntryDTO) => void;
   onCreate: (initialName: string) => void;
@@ -270,7 +242,7 @@ function SearchStep({
       </label>
 
       <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 ${s.safeBottom}`}>
-        {showRecent && <RecentChips meal={meal} date={date} onAdded={onAdded} />}
+        {showRecent && <RecentChips loggedAt={loggedAt} onAdded={onAdded} />}
 
         {result.isFetching && (
           <p className="px-1 py-3 text-body text-text-muted">Searching…</p>
@@ -340,16 +312,14 @@ function SearchStep({
 
 /** One-tap re-log: the newest foods with the serving they were last logged with. */
 function RecentChips({
-  meal,
-  date,
+  loggedAt,
   onAdded,
 }: {
-  meal: Meal | null;
-  date: string;
+  loggedAt: string;
   onAdded: (entry: LogEntryDTO) => void;
 }) {
   const recent = useRecentFoods();
-  const add = useAddEntry(date);
+  const add = useAddEntry();
   const [pendingId, setPendingId] = useState<string | null>(null);
 
   if (recent.isError) return null;
@@ -382,14 +352,13 @@ function RecentChips({
             <li key={r.food.id} className="flex">
               <button
                 type="button"
-                disabled={!meal || add.isPending}
+                disabled={add.isPending}
                 data-pending={pendingId === r.food.id && add.isPending ? "" : undefined}
-                aria-label={`Add ${r.food.name}, ${fmt(r.gramsConsumed)} g, to ${meal ?? "this meal"}`}
+                aria-label={`Add ${r.food.name}, ${fmt(r.gramsConsumed)} g, at ${formatClock(loggedAt)}`}
                 onClick={() => {
-                  if (!meal) return;
                   setPendingId(r.food.id);
                   add.mutate(
-                    { meal, foodId: r.food.id, gramsConsumed: r.gramsConsumed },
+                    { foodId: r.food.id, gramsConsumed: r.gramsConsumed, loggedAt },
                     { onSuccess: onAdded },
                   );
                 }}
@@ -413,14 +382,12 @@ function RecentChips({
 
 function ServingStep({
   food,
-  meal,
-  date,
+  loggedAt,
   onAdded,
   onEdit,
 }: {
   food: CachedFood;
-  meal: Meal | null;
-  date: string;
+  loggedAt: string;
   onAdded: (entry: LogEntryDTO) => void;
   /** Present only for custom foods: reopen the entry form prefilled. */
   onEdit?: () => void;
@@ -433,7 +400,7 @@ function ServingStep({
     return fromServer ?? (food.id ? storedServing(food.id) : null);
   });
   const [grams, setGrams] = useState(String(remembered ?? food.defaultServingG));
-  const add = useAddEntry(date);
+  const add = useAddEntry();
 
   const parsedGrams = Number(grams);
   const gramsValid = Number.isFinite(parsedGrams) && parsedGrams > 0;
@@ -448,8 +415,8 @@ function ServingStep({
   ];
 
   function submit() {
-    if (!gramsValid || !food.id || !meal) return;
-    add.mutate({ meal, foodId: food.id, gramsConsumed: parsedGrams }, { onSuccess: onAdded });
+    if (!gramsValid || !food.id) return;
+    add.mutate({ foodId: food.id, gramsConsumed: parsedGrams, loggedAt }, { onSuccess: onAdded });
   }
 
   return (
@@ -536,10 +503,10 @@ function ServingStep({
         )}
         <Button
           onClick={submit}
-          disabled={!gramsValid || !meal || add.isPending}
+          disabled={!gramsValid || add.isPending}
           className="min-h-12 w-full"
         >
-          {add.isPending ? "Adding…" : meal ? `Add to ${meal}` : "Add"}
+          {add.isPending ? "Adding…" : `Add at ${formatClock(loggedAt)}`}
         </Button>
       </div>
     </div>

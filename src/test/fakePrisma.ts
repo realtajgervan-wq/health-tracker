@@ -144,6 +144,15 @@ function model(name: string, db: FakeDb, defaults: () => Row) {
     async groupBy() {
       return [];
     },
+    async count(args: Args = {}) {
+      return table().filter((r) => matches(r, args.where)).length;
+    },
+    async deleteMany(args: Args = {}) {
+      const keep = table().filter((r) => !matches(r, args.where));
+      const count = table().length - keep.length;
+      db.tables[name] = keep;
+      return { count };
+    },
   };
 }
 
@@ -182,9 +191,19 @@ export class FakeDb {
     }
   }
 
+  /** Array form: run the queries in order. Callback form: hand over this
+   *  client. (No rollback: tests that need atomicity assert on validation
+   *  happening before any write.) */
+  async $transaction(arg: unknown): Promise<unknown> {
+    if (typeof arg === "function") return (arg as (tx: FakeDb) => Promise<unknown>)(this);
+    const out: unknown[] = [];
+    for (const p of arg as Promise<unknown>[]) out.push(await p);
+    return out;
+  }
+
   // The client surface, keyed like PrismaClient.
   food = model("food", this, () => ({ id: cuid(), ownerId: null, brand: null, servingOptions: [], createdAt: new Date() }));
-  logEntry = model("logEntry", this, () => ({ id: cuid(), createdAt: new Date() }));
+  logEntry = model("logEntry", this, () => ({ id: cuid(), createdAt: new Date(), loggedAt: new Date() }));
   goal = model("goal", this, () => ({
     id: cuid(),
     activePresets: [],

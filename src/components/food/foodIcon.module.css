@@ -1,0 +1,38 @@
+/*
+ * Food icon: a thin-stroke glyph in a small glass circle. Fake glass (lit
+ * gradient, hairline ring, top highlight, soft drop shadow) and NO
+ * backdrop-filter: a day can show a dozen of these and the blur budget is
+ * three per screen.
+ */
+.circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--size, 36px);
+  height: var(--size, 36px);
+  border-radius: 9999px;
+  color: rgb(238 241 246 / 0.88);
+  background:
+    radial-gradient(120% 120% at 30% 12%, rgb(255 255 255 / 0.17) 0%, rgb(255 255 255 / 0.05) 55%, rgb(255 255 255 / 0.02) 100%),
+    rgb(18 24 32 / 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.13),
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 8px 18px -10px rgb(0 0 0 / 0.75);
+}
+
+/* Quick add: the one accent, so a rough entry reads differently at a glance. */
+.circle[data-kind="quick"] {
+  color: var(--color-accent);
+  box-shadow:
+    inset 0 0 0 1px rgb(154 219 228 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 8px 18px -10px rgb(0 0 0 / 0.75);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .circle {
+    background: var(--color-surface-raised);
+  }
+}

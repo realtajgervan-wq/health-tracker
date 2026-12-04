@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChartLine, PersonStanding, Plus, Sun, Target, type LucideIcon } from "lucide-react";
+import { useAddFlow } from "@/components/log/AddFlow";
 import s from "./tabbar.module.css";
 
-// Bottom tab bar (DESIGN-v2 §Navigation): Today, Trends, [+ Log], Body, Goals.
+// Bottom tab bar (DESIGN-v2 §Navigation): Today, Trends, [+ Add], Body, Goals.
+// The + opens the add sheet over whatever screen is showing (no navigation).
 // A frosted capsule (backdrop blur #2 of 3) floating over the safe area, with
 // the Log action as a raised accent circle. One icon set, one stroke width.
 // Routes are unchanged; only the labels are new (PLAN §1).
@@ -47,6 +49,7 @@ const NO_TABS = ["/sign-in", "/sign-up", "/auth", "/welcome"];
 
 export function TabBar() {
   const pathname = usePathname() ?? "/";
+  const { openAdd } = useAddFlow();
   if (NO_TABS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
   return (
@@ -56,14 +59,15 @@ export function TabBar() {
           <TabLink key={tab.href} tab={tab} active={isActive(pathname, tab.href)} />
         ))}
         <div className={s.logSlot}>
-          <Link
-            href="/log?add=1"
-            aria-label="Log food"
-            aria-current={pathname === "/log" ? "page" : undefined}
+          <button
+            type="button"
+            onClick={() => openAdd()}
+            aria-label="Add food"
+            aria-haspopup="dialog"
             className={s.log}
           >
             <Plus aria-hidden size={22} strokeWidth={STROKE} />
-          </Link>
+          </button>
         </div>
         {RIGHT.map((tab) => (
           <TabLink key={tab.href} tab={tab} active={isActive(pathname, tab.href)} />

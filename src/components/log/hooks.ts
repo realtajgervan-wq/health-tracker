@@ -14,7 +14,8 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/fetch-json";
 import type { CachedFood, NutrientKey } from "@/lib/food";
 import type { RecentFood } from "@/lib/log/recent";
-import type { LogEntryDTO, Meal } from "@/lib/log/types";
+import type { LogEntryDTO } from "@/lib/log/types";
+import { dayOf } from "@/lib/log/time";
 import { useRewards } from "@/components/motion/RewardProvider";
 import { playTick } from "@/components/motion/sound";
 import { entryDelta } from "./feedback";
@@ -91,19 +92,20 @@ export function useSaveCustomFood() {
 }
 
 /**
- * Log a food to `date`. On success the entry shows immediately (cache append,
- * then a refetch), slides in on /log, its serving is remembered, and the quiet
- * feedback channel + log tick fire.
+ * Log a food at a local time ("YYYY-MM-DDTHH:MM"; its day is the entry's
+ * date). On success the entry shows immediately (cache append, then a
+ * refetch), its serving is remembered, and the quiet feedback channel + log
+ * tick fire.
  */
-export function useAddEntry(date: string) {
+export function useAddEntry() {
   const qc = useQueryClient();
   const { emitFeedback } = useRewards();
   return useMutation({
-    mutationFn: (input: { meal: Meal; foodId: string; gramsConsumed: number }) =>
+    mutationFn: (input: { foodId: string; gramsConsumed: number; loggedAt: string }) =>
       api<{ entry: LogEntryDTO }>("/api/log", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ date, ...input }),
+        body: JSON.stringify({ date: dayOf(input.loggedAt), ...input }),
       }).then((r) => r.entry),
     onSuccess: (entry) => {
       markFresh(entry.id);
@@ -118,16 +120,97 @@ export function useAddEntry(date: string) {
   });
 }
 
-export function useUpdateEntry(date: string) {
+/** Change an entry's amount and/or time. A time on another day moves it:
+ *  both days refresh. */
+export function useUpdateEntry() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, gramsConsumed }: { id: string; gramsConsumed: number }) =>
-      api<{ entry: LogEntryDTO }>(`/api/log/${id}`, {
+    mutationFn: ({
+      entry,
+      ...patch
+    }: {
+      entry: LogEntryDTO;
+      gramsConsumed?: number;
+      loggedAt?: string;
+    }) =>
+      api<{ entry: LogEntryDTO }>(`/api/log/${entry.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ gramsConsumed }),
-      }),
-    onSuccess: () => invalidateLog(qc, date),
+        body: JSON.stringify(patch),
+      }).then((r) => r.entry),
+    onSuccess: (updated, { entry }) => {
+      // Reflect the change at once: drop it from the old day, put it on the new.
+      qc.setQueryData<LogEntryDTO[]>(["log", entry.date], (old) =>
+        old?.flatMap((e) => (e.id !== updated.id ? [e] : updated.date === entry.date ? [updated] : [])),
+      );
+      if (updated.date !== entry.date) {
+        qc.setQueryData<LogEntryDTO[]>(["log", updated.date], (old) =>
+          old && !old.some((e) => e.id === updated.id) ? [...old, updated] : old,
+        );
+        invalidateLog(qc, updated.date);
+      }
+      invalidateLog(qc, entry.date);
+    },
+  });
+}
+
+/** Copy one entry or a whole eating moment to a time (and day). The earliest
+ *  lands at `loggedAt`; the rest keep their spacing. */
+export function useCopyEntries() {
+  const qc = useQueryClient();
+  const { emitFeedback } = useRewards();
+  return useMutation({
+    mutationFn: (input: { ids: string[]; loggedAt: string }) =>
+      api<{ entries: LogEntryDTO[] }>("/api/log/copy", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(input),
+      }).then((r) => r.entries),
+    onSuccess: (entries, input) => {
+      const day = dayOf(input.loggedAt);
+      for (const e of entries) markFresh(e.id);
+      qc.setQueryData<LogEntryDTO[]>(["log", day], (old) =>
+        old ? [...old, ...entries.filter((e) => !old.some((o) => o.id === e.id))] : old,
+      );
+      const delta = entries.map(entryDelta).reduce<ReturnType<typeof entryDelta>>(
+        (acc, d) => ({
+          kcal: (acc.kcal ?? 0) + (d.kcal ?? 0),
+          protein: (acc.protein ?? 0) + (d.protein ?? 0),
+          carbs: (acc.carbs ?? 0) + (d.carbs ?? 0),
+          fat: (acc.fat ?? 0) + (d.fat ?? 0),
+        }),
+        {},
+      );
+      emitFeedback({ kind: "logged", date: day, delta });
+      playTick();
+      invalidateLog(qc, day);
+    },
+  });
+}
+
+/** Move a whole eating moment (same spacing) to another time or day. */
+export function useMoveEntries() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { entries: LogEntryDTO[]; loggedAt: string }) =>
+      api<{ entries: LogEntryDTO[] }>("/api/log/move", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids: input.entries.map((e) => e.id), loggedAt: input.loggedAt }),
+      }).then((r) => r.entries),
+    onSuccess: (moved, { entries }) => {
+      const ids = new Set(moved.map((e) => e.id));
+      const from = new Set(entries.map((e) => e.date));
+      const to = dayOf(moved[0]?.loggedAt ?? "");
+      for (const day of from) {
+        qc.setQueryData<LogEntryDTO[]>(["log", day], (old) => old?.filter((e) => !ids.has(e.id)));
+        invalidateLog(qc, day);
+      }
+      qc.setQueryData<LogEntryDTO[]>(["log", to], (old) =>
+        old ? [...old.filter((e) => !ids.has(e.id)), ...moved] : old,
+      );
+      invalidateLog(qc, to);
+    },
   });
 }
 

@@ -29,8 +29,9 @@ export function Sheet({
     if (open && !d.open) {
       d.showModal();
       // React's autoFocus runs before the dialog opens (and is lost), so the
-      // browser would focus the Close button. Hand focus to the field instead.
-      d.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      // browser would focus the Close button. Hand focus to the field instead,
+      // or to the sheet itself when nothing asks for it (no ring on Close).
+      (d.querySelector<HTMLElement>("[data-autofocus]") ?? d).focus();
     }
     if (!open && d.open) d.close();
   }, [open]);
@@ -39,6 +40,7 @@ export function Sheet({
     <dialog
       ref={ref}
       aria-label={title}
+      tabIndex={-1}
       className={s.sheet}
       onClose={onClose}
       onClick={(e) => {
@@ -46,7 +48,7 @@ export function Sheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div className={`${s.sheetScroll} px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)]`}>
         <div aria-hidden className="mx-auto h-1 w-9 rounded-full bg-white/25" />
         <div className="mt-3 flex items-center justify-between">
           <h2 className="text-[17px] font-medium tracking-[-0.01em]">{title}</h2>

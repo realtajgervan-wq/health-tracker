@@ -128,9 +128,16 @@ model LogEntry {
   foodId        String   @map("food_id")
   food          Food     @relation(fields: [foodId], references: [id])
   gramsConsumed Float    @map("grams_consumed")
+  // When it was eaten, as LOCAL wall-clock time (like `date`, no timezone):
+  // the client sends "YYYY-MM-DDTHH:MM" and the server stores it verbatim, so
+  // 08:15 stays 08:15 wherever the phone is. Its calendar day always equals
+  // `date`. `meal` above is kept for old data and old clients; the app
+  // derives it from this time when none is given.
+  loggedAt      DateTime @default(now()) @map("logged_at")
   createdAt     DateTime @default(now()) @map("created_at")
 
   @@index([userId, date])
+  @@index([userId, date, loggedAt])
   @@map("log_entries")
 }
 

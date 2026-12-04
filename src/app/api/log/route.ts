@@ -3,8 +3,9 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { visibleFoodWhere } from "@/lib/food/visibility";
 import { DAY_RE } from "@/lib/date";
-import { isMeal } from "@/lib/log/types";
-import { dayToDbDate, ENTRY_INCLUDE, toLogEntryDTO } from "@/lib/log/server";
+import { parseNewEntry } from "@/lib/log/input";
+import { localTimeToDb } from "@/lib/log/time";
+import { dayToDbDate, ENTRY_INCLUDE, ENTRY_ORDER, toLogEntryDTO } from "@/lib/log/server";
 
 export async function GET(request: NextRequest) {
   const auth = await requireUser();
@@ -19,11 +20,14 @@ export async function GET(request: NextRequest) {
   const rows = await prisma.logEntry.findMany({
     where: { userId, date: dayToDbDate(date) },
     include: ENTRY_INCLUDE,
-    orderBy: { id: "asc" }, // cuids are time-sortable: insertion order
+    orderBy: ENTRY_ORDER,
   });
   return Response.json({ entries: rows.map(toLogEntryDTO) });
 }
 
+// POST /api/log { date, loggedAt?, meal?, foodId, gramsConsumed }
+// The app sends a local time and no meal (the meal is derived from the time);
+// older clients that send only a meal get a typical time for it.
 export async function POST(request: NextRequest) {
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
@@ -36,25 +40,12 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { date, meal, foodId, gramsConsumed } = (body ?? {}) as Record<string, unknown>;
-  if (typeof date !== "string" || !DAY_RE.test(date)) {
-    return Response.json({ error: "date must be YYYY-MM-DD" }, { status: 400 });
-  }
-  if (!isMeal(meal)) {
-    return Response.json(
-      { error: "meal must be breakfast | lunch | dinner | snack" },
-      { status: 400 },
-    );
-  }
-  if (typeof foodId !== "string" || !foodId) {
-    return Response.json({ error: "foodId is required" }, { status: 400 });
-  }
-  if (typeof gramsConsumed !== "number" || !Number.isFinite(gramsConsumed) || gramsConsumed <= 0) {
-    return Response.json({ error: "gramsConsumed must be a positive number" }, { status: 400 });
-  }
+  const parsed = parseNewEntry(body);
+  if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
+  const { date, loggedAt, meal, foodId, gramsConsumed } = parsed.value;
 
   // A food is loggable if it's in the shared cache or is this user's own
-  // custom food. Someone else's custom food is treated as unknown.
+  // food (custom or quick add). Someone else's is treated as unknown.
   const food = await prisma.food.findFirst({
     where: { id: foodId, ...visibleFoodWhere(userId) },
     select: { id: true },
@@ -65,7 +56,14 @@ export async function POST(request: NextRequest) {
 
   try {
     const row = await prisma.logEntry.create({
-      data: { userId, date: dayToDbDate(date), meal, foodId, gramsConsumed },
+      data: {
+        userId,
+        date: dayToDbDate(date),
+        loggedAt: localTimeToDb(loggedAt),
+        meal,
+        foodId,
+        gramsConsumed,
+      },
       include: ENTRY_INCLUDE,
     });
     return Response.json({ entry: toLogEntryDTO(row) }, { status: 201 });
