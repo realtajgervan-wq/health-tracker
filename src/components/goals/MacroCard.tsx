@@ -5,7 +5,18 @@ import { todayLocal } from "@/lib/date";
 import { fmt } from "@/components/log/format";
 import { suggestMacros, type MacroSuggestion } from "@/lib/goals/suggest";
 import type { MacroTargets, ProfileDTO } from "@/lib/goals/types";
+import { Button } from "@/components/ui/Button";
+import { GlassCard } from "@/components/ui/Glass";
 import { useLogWeight, useUpdateGoal } from "./hooks";
+import {
+  CardHeader,
+  CardNote,
+  ErrorNote,
+  MonoLabel,
+  fieldClass,
+  quietClass,
+  tonalClass,
+} from "./form";
 
 // Macro target editor (Phase 4): manual fields plus the optional
 // "suggest from profile" helper — the suggestion only fills the inputs;
@@ -14,15 +25,13 @@ import { useLogWeight, useUpdateGoal } from "./hooks";
 
 const KG_PER_LB = 0.45359237;
 
-const FIELDS: Array<[keyof MacroTargets, string, string]> = [
-  ["kcal", "calories", "kcal"],
-  ["protein_g", "protein", "g"],
-  ["carbs_g", "carbs", "g"],
-  ["fat_g", "fat", "g"],
+// [key, label, unit, metric hue]: the hue dot ties each row to its ring/pill on Today.
+const FIELDS: Array<[keyof MacroTargets, string, string, string]> = [
+  ["kcal", "Calories", "kcal", "var(--color-accent)"],
+  ["protein_g", "Protein", "g", "var(--color-protein)"],
+  ["carbs_g", "Carbs", "g", "var(--color-carbs)"],
+  ["fat_g", "Fat", "g", "var(--color-fat)"],
 ];
-
-const inputClass =
-  "w-24 rounded-control border border-edge bg-surface px-2 py-1.5 text-right text-sm tabular-nums outline-none placeholder:text-text-faint focus:border-accent-dim";
 
 export function MacroCard({
   targets,
@@ -88,16 +97,21 @@ export function MacroCard({
   }
 
   return (
-    <section className="rounded-panel border border-edge bg-surface p-5">
-      <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
-        Macro targets
-      </h2>
+    <GlassCard as="section" aria-labelledby="macro-title">
+      <CardHeader id="macro-title" title="Macro targets" meta="Per day" />
 
-      <div className="mt-4 flex flex-col gap-2">
-        {FIELDS.map(([key, label, unit]) => (
-          <label key={key} className="flex items-center justify-between gap-3">
-            <span className="text-xs text-text-muted">{label}</span>
-            <span className="flex items-center gap-1.5">
+      <div className="mt-4 divide-y divide-white/[0.06]">
+        {FIELDS.map(([key, label, unit, hue]) => (
+          <label key={key} className="flex items-center justify-between gap-3 py-2">
+            <span className="flex items-center gap-2.5 text-body text-text">
+              <span
+                aria-hidden
+                className="h-2 w-2 rounded-full"
+                style={{ background: hue, boxShadow: `0 0 8px ${hue}` }}
+              />
+              {label}
+            </span>
+            <span className="flex items-center gap-2">
               <input
                 type="number"
                 inputMode="decimal"
@@ -106,62 +120,63 @@ export function MacroCard({
                 onChange={(e) =>
                   setValues((v) => ({ ...v, [key]: e.target.value }))
                 }
-                className={inputClass}
+                className={`${fieldClass} w-28 text-right`}
                 aria-label={`${label} target`}
               />
-              <span className="w-7 text-[11px] text-text-faint">{unit}</span>
+              <MonoLabel className="w-8">{unit}</MonoLabel>
             </span>
           </label>
         ))}
       </div>
 
-      <div className="mt-4 rounded-control border border-edge bg-surface-raised/40 p-3">
-        <p className="text-[11px] uppercase tracking-[0.15em] text-text-faint">
-          Suggest from profile
-        </p>
+      <div className="mt-5 rounded-control bg-white/[0.03] p-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+        <p className="text-sm font-medium text-text">Suggest from profile</p>
         {!profile ? (
-          <p className="mt-2 text-xs text-text-faint">
+          <CardNote className="mt-1.5">
             Save your profile above to get a maintenance-calorie suggestion.
-          </p>
+          </CardNote>
         ) : (
           <>
-            <div className="mt-2 flex items-center gap-2">
+            <CardNote className="mt-1">
+              Fills the fields above. Nothing changes until you save.
+            </CardNote>
+            <div className="mt-3 flex items-center gap-2">
               <input
                 type="number"
                 inputMode="decimal"
                 min={1}
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
-                placeholder="weight"
-                className={inputClass}
+                placeholder="Weight"
+                className={`${fieldClass} w-28`}
                 aria-label={`Body weight in ${imperial ? "pounds" : "kilograms"}`}
               />
-              <span className="text-xs text-text-faint">
-                {imperial ? "lb" : "kg"}
-              </span>
+              <MonoLabel>{imperial ? "lb" : "kg"}</MonoLabel>
               <button
+                type="button"
                 onClick={runSuggest}
                 disabled={!weightValid}
-                className="ml-auto rounded-control border border-edge px-3 py-1.5 text-xs text-text-muted active:bg-surface disabled:opacity-50"
+                className={`${quietClass} ml-auto`}
               >
                 Suggest
               </button>
             </div>
             {suggestion && (
-              <div className="mt-3 border-t border-edge pt-3">
-                <p className="font-mono text-xs tabular-nums text-text">
-                  {fmt(suggestion.kcal)} kcal · {suggestion.protein_g}p ·{" "}
-                  {suggestion.carbs_g}c · {suggestion.fat_g}f
+              <div className="mt-4 border-t border-white/[0.06] pt-4">
+                <p className="num text-body text-text">
+                  {fmt(suggestion.kcal)} kcal · {suggestion.protein_g} g protein ·{" "}
+                  {suggestion.carbs_g} g carbs · {suggestion.fat_g} g fat
                 </p>
-                <p className="mt-1 font-mono text-[11px] tabular-nums text-text-faint">
+                <p className="num mt-1 text-label text-text-muted">
                   Mifflin-St Jeor BMR {fmt(suggestion.bmr)} ×{" "}
                   {profile.activityLevel.replace("_", " ")} activity ≈ maintenance
                 </p>
                 <button
+                  type="button"
                   onClick={acceptSuggestion}
-                  className="mt-2 w-full rounded-control border border-accent-dim py-2 text-xs text-accent active:bg-accent-faint/40"
+                  className={`${tonalClass} mt-3 w-full`}
                 >
-                  Use these (edit before saving if you like)
+                  Use these numbers
                 </button>
               </div>
             )}
@@ -170,19 +185,20 @@ export function MacroCard({
       </div>
 
       {updateGoal.isError && (
-        <p className="mt-3 text-xs text-alert">{updateGoal.error.message}</p>
+        <ErrorNote className="mt-4">{updateGoal.error.message}</ErrorNote>
       )}
-      <button
+      <Button
         onClick={submit}
         disabled={!valid || !dirty || updateGoal.isPending}
-        className="mt-4 w-full rounded-control bg-accent-faint py-3 text-sm font-medium text-accent transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+        variant={dirty ? "primary" : "secondary"}
+        className="mt-5 w-full"
       >
         {updateGoal.isPending
           ? "Saving…"
           : dirty
             ? "Save macro targets"
             : "Macro targets saved"}
-      </button>
-    </section>
+      </Button>
+    </GlassCard>
   );
 }

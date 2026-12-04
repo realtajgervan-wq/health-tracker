@@ -7,7 +7,19 @@ import type {
   Sex,
   UnitsPref,
 } from "@/lib/goals/types";
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { GlassCard } from "@/components/ui/Glass";
 import { useSaveProfile } from "./hooks";
+import {
+  CardHeader,
+  CardNote,
+  ErrorNote,
+  ICON_STROKE,
+  MonoLabel,
+  Segmented,
+  fieldClass,
+} from "./form";
 
 // Profile editor (Phase 4): age, sex, height, activity, units. Height is
 // stored in cm regardless of the display units; imperial users edit ft + in.
@@ -31,41 +43,6 @@ function toFtIn(cm: number): { ft: string; inch: string } {
     inch = 0;
   }
   return { ft: String(ft), inch: String(inch) };
-}
-
-const inputClass =
-  "w-full rounded-control border border-edge bg-surface px-3 py-2.5 text-sm tabular-nums outline-none placeholder:text-text-faint focus:border-accent-dim";
-
-function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: T | "";
-  options: Array<[T, string]>;
-  onChange: (next: T) => void;
-  label: string;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex gap-2">
-      {options.map(([key, text]) => (
-        <button
-          key={key}
-          role="radio"
-          aria-checked={value === key}
-          onClick={() => onChange(key)}
-          className={`flex-1 rounded-control border py-2 text-xs ${
-            value === key
-              ? "border-accent-dim bg-accent-faint/40 text-accent"
-              : "border-edge text-text-muted active:bg-surface"
-          }`}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
@@ -118,19 +95,17 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
   }
 
   return (
-    <section className="rounded-panel border border-edge bg-surface p-5">
-      <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
-        Profile
-      </h2>
-      <p className="mt-1.5 text-xs text-text-faint">
+    <GlassCard as="section" aria-labelledby="profile-title">
+      <CardHeader id="profile-title" title="Profile" />
+      <CardNote className="mt-1.5">
         Sets your nutrient reference targets (RDA/AI by age and sex) and feeds
         macro suggestions.
-      </p>
+      </CardNote>
 
-      <div className="mt-4 flex flex-col gap-3">
-        <div className="flex gap-2">
-          <label className="flex-1">
-            <span className="mb-1 block text-xs text-text-muted">Age</span>
+      <div className="mt-5 flex flex-col gap-4">
+        <div className="flex gap-3">
+          <label className="w-24 shrink-0">
+            <MonoLabel className="mb-1.5 block">Age</MonoLabel>
             <input
               type="number"
               inputMode="numeric"
@@ -139,11 +114,13 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
               value={age}
               onChange={(e) => setAge(e.target.value)}
               placeholder="30"
-              className={inputClass}
+              className={`${fieldClass} w-full`}
             />
           </label>
-          <div className="flex-[2]">
-            <span className="mb-1 block text-xs text-text-muted">Sex</span>
+          <div className="min-w-0 flex-1">
+            <MonoLabel as="p" className="mb-1.5">
+              Sex
+            </MonoLabel>
             <Segmented
               label="Sex"
               value={sex}
@@ -156,102 +133,111 @@ export function ProfileCard({ initial }: { initial: ProfileDTO | null }) {
           </div>
         </div>
 
-        <div className="flex gap-2">
-          <div className="flex-[2]">
-            <span className="mb-1 block text-xs text-text-muted">Height</span>
-            {units === "metric" ? (
-              <label className="flex items-center gap-2">
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={100}
-                  max={250}
-                  value={cm}
-                  onChange={(e) => setCm(e.target.value)}
-                  placeholder="175"
-                  className={inputClass}
-                  aria-label="Height in centimeters"
-                />
-                <span className="text-xs text-text-faint">cm</span>
-              </label>
-            ) : (
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={3}
-                  max={8}
-                  value={ftIn.ft}
-                  onChange={(e) => setFtIn((v) => ({ ...v, ft: e.target.value }))}
-                  placeholder="5"
-                  className={inputClass}
-                  aria-label="Height feet"
-                />
-                <span className="text-xs text-text-faint">ft</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={11}
-                  value={ftIn.inch}
-                  onChange={(e) =>
-                    setFtIn((v) => ({ ...v, inch: e.target.value }))
-                  }
-                  placeholder="9"
-                  className={inputClass}
-                  aria-label="Height inches"
-                />
-                <span className="text-xs text-text-faint">in</span>
-              </div>
-            )}
-          </div>
-          <div className="flex-1">
-            <span className="mb-1 block text-xs text-text-muted">Units</span>
-            <Segmented
-              label="Units"
-              value={units}
-              options={[
-                ["metric", "kg/cm"],
-                ["imperial", "lb/ft"],
-              ]}
-              onChange={switchUnits}
-            />
-          </div>
+        <div>
+          <MonoLabel as="p" className="mb-1.5">
+            Units
+          </MonoLabel>
+          <Segmented
+            label="Units"
+            value={units}
+            options={[
+              ["metric", "kg / cm"],
+              ["imperial", "lb / ft"],
+            ]}
+            onChange={switchUnits}
+          />
+        </div>
+
+        <div>
+          <MonoLabel as="p" className="mb-1.5">
+            Height
+          </MonoLabel>
+          {units === "metric" ? (
+            <label className="flex items-center gap-2.5">
+              <input
+                type="number"
+                inputMode="decimal"
+                min={100}
+                max={250}
+                value={cm}
+                onChange={(e) => setCm(e.target.value)}
+                placeholder="175"
+                className={`${fieldClass} w-36`}
+                aria-label="Height in centimeters"
+              />
+              <MonoLabel>cm</MonoLabel>
+            </label>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={3}
+                max={8}
+                value={ftIn.ft}
+                onChange={(e) => setFtIn((v) => ({ ...v, ft: e.target.value }))}
+                placeholder="5"
+                className={`${fieldClass} w-20`}
+                aria-label="Height feet"
+              />
+              <MonoLabel>ft</MonoLabel>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={11}
+                value={ftIn.inch}
+                onChange={(e) =>
+                  setFtIn((v) => ({ ...v, inch: e.target.value }))
+                }
+                placeholder="9"
+                className={`${fieldClass} w-20`}
+                aria-label="Height inches"
+              />
+              <MonoLabel>in</MonoLabel>
+            </div>
+          )}
         </div>
 
         <label>
-          <span className="mb-1 block text-xs text-text-muted">Activity level</span>
-          <select
-            value={activity}
-            onChange={(e) => setActivity(e.target.value as ActivityLevel)}
-            className={`${inputClass} appearance-none`}
-          >
-            <option value="" disabled>
-              Choose…
-            </option>
-            {ACTIVITY_OPTIONS.map(([key, text]) => (
-              <option key={key} value={key}>
-                {text}
+          <MonoLabel className="mb-1.5 block">Activity level</MonoLabel>
+          <span className="relative block">
+            <select
+              value={activity}
+              onChange={(e) => setActivity(e.target.value as ActivityLevel)}
+              className={`${fieldClass} w-full appearance-none truncate pr-10 font-sans text-[1rem]`}
+            >
+              <option value="" disabled>
+                Choose…
               </option>
-            ))}
-          </select>
+              {ACTIVITY_OPTIONS.map(([key, text]) => (
+                <option key={key} value={key}>
+                  {text}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden
+              size={18}
+              strokeWidth={ICON_STROKE}
+              className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted"
+            />
+          </span>
         </label>
       </div>
 
-      {save.isError && (
-        <p className="mt-3 text-xs text-alert">{save.error.message}</p>
-      )}
-      <button
+      {save.isError && <ErrorNote className="mt-4">{save.error.message}</ErrorNote>}
+      <Button
         onClick={submit}
         disabled={!valid || save.isPending}
-        className="mt-4 w-full rounded-control bg-accent-faint py-3 text-sm font-medium text-accent transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+        className="mt-5 w-full"
       >
         {save.isPending
           ? "Saving…"
           : save.isSuccess
             ? "Saved ✓"
             : "Save profile"}
-      </button>
-    </section>
+      </Button>
+    </GlassCard>
   );
 }

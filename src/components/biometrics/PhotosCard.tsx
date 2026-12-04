@@ -6,8 +6,17 @@
 // load (e.g. HEIC that this browser can't decode) the tile falls back to a dated
 // placeholder so an upload never reads as a blank/missing square.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Check, X } from "lucide-react";
 import { dayLabel } from "@/lib/date";
+import {
+  CardHeader,
+  CardNote,
+  ErrorNote,
+  ICON_STROKE,
+  quietClass,
+} from "@/components/goals/form";
+import { GlassCard } from "@/components/ui/Glass";
 import type { PhotoDTO } from "@/lib/biometrics/photo-types";
 import {
   useDeletePhoto,
@@ -51,47 +60,50 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
   const compareB = photos.find((p) => p.id === picked[1]) ?? null;
 
   return (
-    <section className="rounded-panel border border-edge bg-surface p-5">
-      <header className="mb-3 flex items-center justify-between">
-        <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
-          Progress photos
-        </h2>
-        {photos.length >= 2 && (
-          <button
-            onClick={() => {
-              setCompareMode((m) => !m);
-              setPicked([]);
-            }}
-            aria-pressed={compareMode}
-            className={`rounded-control px-2 py-1 text-xs transition-colors ${
-              compareMode
-                ? "bg-accent-faint text-accent"
-                : "text-text-faint active:bg-bg"
-            }`}
-          >
-            Compare
-          </button>
-        )}
-      </header>
+    <GlassCard as="section" aria-labelledby="photos-title">
+      <CardHeader
+        id="photos-title"
+        title="Progress photos"
+        icon={<Camera size={18} strokeWidth={ICON_STROKE} />}
+        right={
+          photos.length >= 2 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setCompareMode((m) => !m);
+                setPicked([]);
+              }}
+              aria-pressed={compareMode}
+              className={`-my-2.5 min-h-11 rounded-full px-4 text-sm font-medium transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
+                compareMode
+                  ? "bg-accent/[0.14] text-accent shadow-[inset_0_0_0_1px_rgb(45_230_214/0.28)]"
+                  : "text-text-muted shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] hover:text-text"
+              }`}
+            >
+              Compare
+            </button>
+          ) : undefined
+        }
+      />
 
       {compareMode && (
-        <p className="mb-3 text-xs text-text-muted">
+        <CardNote className="mt-3">
           {picked.length < 2
-            ? `Pick ${2 - picked.length} more photo${2 - picked.length === 1 ? "" : "s"} to compare`
-            : "Two selected. View the comparison below."}
-        </p>
+            ? `Pick ${2 - picked.length} more photo${2 - picked.length === 1 ? "" : "s"} to compare.`
+            : "Two selected. The comparison is open."}
+        </CardNote>
       )}
 
       {timeline.isError ? (
-        <p className="py-8 text-center text-sm text-alert">
-          Couldn&apos;t load photos.
-        </p>
+        <ErrorNote className="justify-center py-8">
+          Couldn&apos;t load photos. Check the connection and try again.
+        </ErrorNote>
       ) : photos.length === 0 ? (
-        <p className="py-8 text-center text-sm text-text-faint">
-          No progress photos in this range yet.
-        </p>
+        <CardNote className="py-8 text-center">
+          No progress photos in this range yet. Add one below.
+        </CardNote>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="mt-4 grid grid-cols-3 gap-2">
           {photos.map((photo) => (
             <PhotoTile
               key={photo.id}
@@ -105,7 +117,7 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
       )}
 
       {/* Upload — camera or library (iOS surfaces both from accept=image/*). */}
-      <div className="mt-4">
+      <div className="mt-5">
         <input
           ref={fileRef}
           type="file"
@@ -115,16 +127,18 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
           onChange={(e) => onFiles(e.target.files)}
         />
         <button
+          type="button"
           onClick={() => fileRef.current?.click()}
           disabled={upload.isPending}
-          className="h-11 w-full rounded-control bg-accent text-sm font-medium text-bg transition-opacity disabled:opacity-40"
+          className={`${quietClass} w-full`}
         >
+          <Camera aria-hidden size={16} strokeWidth={ICON_STROKE} />
           {upload.isPending ? "Uploading…" : "Add photo"}
         </button>
         {upload.isError && (
-          <p className="mt-2 text-center text-xs text-alert">
-            {(upload.error as Error)?.message ?? "Upload failed."}
-          </p>
+          <ErrorNote className="mt-2 justify-center">
+            {(upload.error as Error)?.message ?? "Upload failed. Try again."}
+          </ErrorNote>
         )}
       </div>
 
@@ -139,7 +153,7 @@ export function PhotosCard({ range, date }: { range: RangeId; date: string }) {
       {viewing && (
         <Lightbox photo={viewing} onClose={() => setViewing(null)} />
       )}
-    </section>
+    </GlassCard>
   );
 }
 
@@ -161,9 +175,13 @@ function PhotoTile({
 
   return (
     <button
+      type="button"
       onClick={onTap}
-      className={`relative aspect-square overflow-hidden rounded-control border bg-bg transition-opacity ${
-        selected ? "border-accent" : "border-edge"
+      aria-pressed={selected || undefined}
+      className={`relative aspect-square overflow-hidden rounded-control bg-surface-2 transition-[opacity,box-shadow] duration-[var(--dur-micro)] ${
+        selected
+          ? "shadow-[inset_0_0_0_2px_var(--color-accent)]"
+          : "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]"
       } ${dim ? "opacity-40" : ""}`}
     >
       {broken ? (
@@ -178,12 +196,12 @@ function PhotoTile({
           className="h-full w-full object-cover"
         />
       )}
-      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 pb-1 pt-3 text-left text-[10px] tabular-nums text-text">
+      <span className="num absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-2 pb-1.5 pt-4 text-left text-micro text-text">
         {dayLabel(photo.date)}
       </span>
       {selected && (
-        <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-bg">
-          ✓
+        <span className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-accent text-bg">
+          <Check aria-hidden size={14} strokeWidth={2.5} />
         </span>
       )}
     </button>
@@ -194,10 +212,10 @@ function PhotoTile({
 function FallbackTile({ date }: { date: string }) {
   return (
     <span className="flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-center">
-      <span className="text-[10px] uppercase tracking-[0.12em] text-text-muted">
-        Preview unavailable
+      <span className="font-mono text-micro uppercase tracking-[0.08em] text-text-muted">
+        No preview
       </span>
-      <span className="font-mono text-[10px] tabular-nums text-text-faint">
+      <span className="num text-micro text-text-muted">
         {dayLabel(date)}
       </span>
     </span>
@@ -218,10 +236,8 @@ function Lightbox({ photo, onClose }: { photo: PhotoDTO; onClose: () => void }) 
   return (
     <Overlay onClose={onClose}>
       <div className="flex items-center justify-between">
-        <span className="text-sm tabular-nums text-text">{dayLabel(photo.date)}</span>
-        <button onClick={onClose} aria-label="Close" className="text-2xl leading-none text-text-muted">
-          ×
-        </button>
+        <span className="num text-body text-text">{dayLabel(photo.date)}</span>
+        <CloseButton onClose={onClose} />
       </div>
 
       <div className="my-4 flex min-h-0 flex-1 items-center justify-center">
@@ -232,7 +248,7 @@ function Lightbox({ photo, onClose }: { photo: PhotoDTO; onClose: () => void }) 
               <br />
               (it may be in HEIC format).
             </p>
-            <p className="text-xs tabular-nums text-text-faint">{dayLabel(photo.date)}</p>
+            <p className="num text-label text-text-muted">{dayLabel(photo.date)}</p>
           </div>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
@@ -247,29 +263,28 @@ function Lightbox({ photo, onClose }: { photo: PhotoDTO; onClose: () => void }) 
 
       <div className="flex items-center justify-end gap-3">
         {del.isError && (
-          <span className="mr-auto text-xs text-alert">Delete failed.</span>
+          <ErrorNote className="mr-auto">Delete failed. Try again.</ErrorNote>
         )}
         {confirming ? (
           <>
             <button
+              type="button"
               onClick={() => setConfirming(false)}
-              className="text-sm text-text-faint"
+              className="min-h-11 rounded-control px-3 text-sm text-text-muted hover:text-text"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={remove}
               disabled={del.isPending}
-              className="rounded-control bg-alert/15 px-4 py-2 text-sm font-medium text-alert disabled:opacity-40"
+              className="inline-flex min-h-11 items-center rounded-control bg-alert/15 px-4 text-sm font-medium text-alert shadow-[inset_0_0_0_1px_rgb(242_118_110/0.3)] disabled:opacity-40"
             >
               {del.isPending ? "Deleting…" : "Delete photo"}
             </button>
           </>
         ) : (
-          <button
-            onClick={() => setConfirming(true)}
-            className="rounded-control border border-edge px-4 py-2 text-sm text-text-muted active:bg-surface"
-          >
+          <button type="button" onClick={() => setConfirming(true)} className={quietClass}>
             Delete
           </button>
         )}
@@ -293,12 +308,8 @@ function CompareOverlay({
   return (
     <Overlay onClose={onClose}>
       <div className="flex items-center justify-between">
-        <span className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
-          Compare
-        </span>
-        <button onClick={onClose} aria-label="Close" className="text-2xl leading-none text-text-muted">
-          ×
-        </button>
+        <span className="text-body font-medium text-text">Compare</span>
+        <CloseButton onClose={onClose} />
       </div>
       <div className="my-4 grid flex-1 grid-cols-2 gap-2">
         <ComparePane photo={left} />
@@ -313,7 +324,7 @@ function ComparePane({ photo }: { photo: PhotoDTO }) {
   const broken = failed || !photo.url;
   return (
     <div className="flex min-h-0 flex-col">
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-control bg-bg">
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-control bg-surface-2">
         {broken ? (
           <FallbackTile date={photo.date} />
         ) : (
@@ -326,14 +337,31 @@ function ComparePane({ photo }: { photo: PhotoDTO }) {
           />
         )}
       </div>
-      <span className="mt-1 text-center text-xs tabular-nums text-text-muted">
+      <span className="num mt-2 text-center text-label text-text-muted">
         {dayLabel(photo.date)}
       </span>
     </div>
   );
 }
 
-/** Shared full-screen dark overlay used by the lightbox + compare views. */
+function CloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label="Close"
+      autoFocus
+      className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-text-muted transition-colors duration-[var(--dur-micro)] hover:text-text active:bg-white/[0.06]"
+    >
+      <X aria-hidden size={22} strokeWidth={ICON_STROKE} />
+    </button>
+  );
+}
+
+/** Shared full-screen frosted overlay used by the lightbox + compare views.
+ *  Uses the `frost` utility (literal blur values, so WebKit keeps it) with a
+ *  near-opaque fill for viewing photos, and pads every safe-area inset so the
+ *  controls clear the notch and the home indicator. Escape closes. */
 function Overlay({
   children,
   onClose,
@@ -341,12 +369,74 @@ function Overlay({
   children: React.ReactNode;
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const latestClose = useRef(onClose);
+  useEffect(() => {
+    latestClose.current = onClose;
+  });
+
+  // The opener is read at first render: child effects (CloseButton's
+  // autofocus) run before ours and would otherwise be mistaken for it.
+  // Overlays only mount from a tap, never during SSR.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+
+  // Open: focus into the dialog, lock page scroll. Close: restore both, so
+  // keyboard users land back on the tile they opened.
+  useEffect(() => {
+    const root = document.documentElement;
+    const prevOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) {
+      dialog.focus({ preventScroll: true });
+    }
+    return () => {
+      root.style.overflow = prevOverflow;
+      opener?.focus?.({ preventScroll: true });
+    };
+  }, [opener]);
+
+  // Escape closes; Tab always cycles inside the dialog (WebKit otherwise
+  // tabs from the dialog into the page behind it).
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const dialog = dialogRef.current;
+      if (e.key === "Escape") {
+        latestClose.current();
+      } else if (e.key === "Tab" && dialog) {
+        e.preventDefault();
+        const nodes = Array.from(
+          dialog.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((n) => n.getClientRects().length > 0);
+        if (nodes.length === 0) {
+          dialog.focus({ preventScroll: true });
+          return;
+        }
+        const idx = nodes.indexOf(document.activeElement as HTMLElement);
+        const next =
+          idx === -1
+            ? e.shiftKey
+              ? nodes.length - 1
+              : 0
+            : (idx + (e.shiftKey ? -1 : 1) + nodes.length) % nodes.length;
+        nodes[next].focus();
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-bg/95 p-4 backdrop-blur"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="frost fixed inset-0 z-50 flex flex-col pb-[calc(env(safe-area-inset-bottom)+16px)] pl-[calc(env(safe-area-inset-left)+16px)] pr-[calc(env(safe-area-inset-right)+16px)] pt-[calc(env(safe-area-inset-top)+12px)] [--frost-fill:rgb(9_12_18/0.94)] outline-none"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
+      aria-label="Progress photo"
     >
       <div
         className="mx-auto flex h-full w-full max-w-md flex-col"

@@ -5,7 +5,11 @@ import type { NutrientKey } from "@/lib/food/types";
 import type { MicroTargets } from "@/lib/goals/types";
 import { OVERRIDABLE_KEYS } from "@/lib/goals/parse";
 import { fmtMicro, MICRO_LABELS } from "@/components/log/format";
+import { capitalize, MICRO_DISPLAY, microDisplay } from "@/lib/home/microDisplay";
+import { RotateCcw } from "lucide-react";
+import { GlassCard } from "@/components/ui/Glass";
 import { useUpdateGoal } from "./hooks";
+import { CardHeader, CardNote, ErrorNote, ICON_STROKE, MonoLabel, fieldClass } from "./form";
 
 // Per-nutrient target overrides (Phase 4, SPEC.md §6). Each row edits the
 // nutrient's adequacy min — except sodium, which is a ceiling and edits its
@@ -13,9 +17,15 @@ import { useUpdateGoal } from "./hooks";
 // the ✕ button resets explicitly. Overridden nutrients ignore preset nudges
 // (override > preset, locked by resolve.test.ts).
 
+/** Same names as the Today contributors card ("Vitamin C"), falling back to the
+ *  log's short labels for anything that list doesn't cover. */
 function labelFor(key: NutrientKey): [string, string] {
+  if (MICRO_DISPLAY[key]) {
+    const [label, unit] = microDisplay(key);
+    return [capitalize(label), unit];
+  }
   const row = MICRO_LABELS.find(([k]) => k === key);
-  return row ? [row[1], row[2]] : [key, ""];
+  return row ? [capitalize(row[1]), row[2]] : [key, ""];
 }
 
 function Row({
@@ -49,23 +59,27 @@ function Row({
   }
 
   return (
-    <li className="flex items-center justify-between gap-3 py-1">
+    <li className="flex items-center justify-between gap-3 py-2">
       <span className="min-w-0">
-        <span className="flex items-center gap-1.5 text-xs text-text-muted">
+        <span className="flex items-center gap-2 text-body text-text">
           {emphasized && (
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span
+              role="img"
+              aria-label="Preset focus"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent shadow-[0_0_6px_var(--color-accent)]"
+            />
           )}
-          {label}
-          {isCeiling && <span className="text-text-faint"> · ceiling</span>}
+          <span className="truncate">{label}</span>
+          {isCeiling && <MonoLabel className="text-text-muted">limit</MonoLabel>}
         </span>
         {overridden && (
-          <span className="block text-[11px] tabular-nums text-text-faint">
-            yours · default {fallback === undefined ? "—" : fmtMicro(fallback)}{" "}
+          <span className="num mt-0.5 block text-label text-text-muted">
+            Yours · default {fallback === undefined ? "—" : fmtMicro(fallback)}{" "}
             {unit}
           </span>
         )}
       </span>
-      <span className="flex items-center gap-1.5">
+      <span className="flex shrink-0 items-center gap-1.5">
         <input
           type="number"
           inputMode="decimal"
@@ -74,24 +88,24 @@ function Row({
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          className={`w-20 rounded-control border bg-surface px-2 py-1.5 text-right text-xs tabular-nums outline-none focus:border-accent-dim ${
-            overridden ? "border-accent-dim text-accent" : "border-edge"
+          className={`${fieldClass} w-[5.5rem] px-2.5 text-right ${
+            overridden ? "text-accent" : ""
           }`}
           aria-label={`${label} ${isCeiling ? "ceiling" : "target"}`}
         />
-        <span className="w-8 text-[11px] text-text-faint">{unit}</span>
-        <button
-          onClick={onReset}
-          disabled={!overridden}
-          aria-label={`Reset ${label} to default`}
-          className={`grid h-7 w-7 place-items-center rounded-control border text-xs ${
-            overridden
-              ? "border-edge text-text-muted active:bg-surface-raised"
-              : "border-transparent text-transparent"
-          }`}
-        >
-          ✕
-        </button>
+        <MonoLabel className="w-8">{unit}</MonoLabel>
+        {overridden ? (
+          <button
+            type="button"
+            onClick={onReset}
+            aria-label={`Reset ${label} to default`}
+            className="grid h-11 w-11 place-items-center rounded-full text-text-muted transition-colors duration-[var(--dur-micro)] hover:text-text active:bg-white/[0.06]"
+          >
+            <RotateCcw size={16} strokeWidth={ICON_STROKE} aria-hidden />
+          </button>
+        ) : (
+          <span aria-hidden className="w-11" />
+        )}
       </span>
     </li>
   );
@@ -125,23 +139,25 @@ export function MicroTargetList({
   }
 
   return (
-    <section className="rounded-panel border border-edge bg-surface p-5">
-      <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
-        Micronutrient targets
-      </h2>
-      <p className="mt-1.5 text-xs text-text-faint">
+    <GlassCard as="section" aria-labelledby="micro-title">
+      <CardHeader id="micro-title" title="Micronutrient targets" meta={`${keys.length} tracked`} />
+      <CardNote className="mt-1.5">
         Defaults are RDA/AI reference values for your profile
         {emphasized.length > 0 && (
           <>
-            ; <span className="text-accent">·</span> marks preset-emphasized
-            nutrients
+            ;{" "}
+            <span
+              aria-hidden
+              className="inline-block h-1.5 w-1.5 translate-y-[-1px] rounded-full bg-accent align-middle"
+            />{" "}
+            marks preset-emphasized nutrients
           </>
         )}
         . Edit a value to override it; your overrides stick even when presets
         change.
-      </p>
+      </CardNote>
 
-      <ul className="mt-3 flex flex-col">
+      <ul className="mt-3 flex flex-col divide-y divide-white/[0.06]">
         {keys.map((key) => {
           const isCeiling = key === "sodium_mg";
           const target = overrides[key]
@@ -166,8 +182,8 @@ export function MicroTargetList({
       </ul>
 
       {updateGoal.isError && (
-        <p className="mt-3 text-xs text-alert">{updateGoal.error.message}</p>
+        <ErrorNote className="mt-4">{updateGoal.error.message}</ErrorNote>
       )}
-    </section>
+    </GlassCard>
   );
 }

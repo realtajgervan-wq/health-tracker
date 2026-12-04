@@ -13,7 +13,10 @@ import {
   DEFAULT_CUT_PCT_PER_WEEK,
 } from "@/lib/progress/coach";
 import type { GoalMode } from "@/lib/goals/types";
+import { Button } from "@/components/ui/Button";
+import { GlassCard } from "@/components/ui/Glass";
 import { useUpdateGoal } from "./hooks";
+import { CardHeader, CardNote, ErrorNote, MonoLabel, Segmented, fieldClass } from "./form";
 
 const MODES: Array<{ id: GoalMode; label: string; blurb: string }> = [
   { id: "cut", label: "Cut", blurb: "Lose fat at a steady rate" },
@@ -29,8 +32,6 @@ function rateMeta(mode: GoalMode): { unit: string; placeholder: number } | null 
   return null;
 }
 
-const inputClass =
-  "w-24 rounded-control border border-edge bg-surface px-2 py-1.5 text-right text-sm tabular-nums outline-none placeholder:text-text-faint focus:border-accent-dim";
 
 export function GoalModeCard({
   mode: initialMode,
@@ -61,38 +62,28 @@ export function GoalModeCard({
   }
 
   return (
-    <section className="rounded-panel border border-edge bg-surface p-5">
-      <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
-        Coaching goal
-      </h2>
-      <p className="mt-1 text-[11px] leading-relaxed text-text-faint">
+    <GlassCard as="section" aria-labelledby="coach-title">
+      <CardHeader id="coach-title" title="Coaching goal" />
+      <CardNote className="mt-1.5">
         Sets the weekly macro suggestion in your Wrapped. General guidance, not
         medical advice.
-      </p>
+      </CardNote>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            onClick={() => setMode(m.id)}
-            className={`rounded-control border px-2 py-2.5 text-center active:scale-[0.98] ${
-              mode === m.id
-                ? "border-accent-dim bg-accent-faint text-accent"
-                : "border-edge text-text-muted"
-            }`}
-          >
-            <span className="block text-sm font-medium">{m.label}</span>
-          </button>
-        ))}
-      </div>
-      <p className="mt-2 text-xs text-text-muted">
+      <Segmented
+        label="Coaching goal"
+        value={mode}
+        options={MODES.map((m) => [m.id, m.label] as const)}
+        onChange={setMode}
+        className="mt-4"
+      />
+      <p className="mt-2.5 text-body text-text-muted">
         {MODES.find((m) => m.id === mode)?.blurb}
       </p>
 
       {meta && (
-        <label className="mt-4 flex items-center justify-between gap-3">
-          <span className="text-xs text-text-muted">Target rate</span>
-          <span className="flex items-center gap-1.5">
+        <label className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
+          <span className="text-body text-text">Target rate</span>
+          <span className="flex items-center gap-2">
             <input
               type="number"
               inputMode="decimal"
@@ -101,28 +92,29 @@ export function GoalModeCard({
               value={rate}
               onChange={(e) => setRate(e.target.value)}
               placeholder={String(meta.placeholder)}
-              className={inputClass}
+              className={`${fieldClass} w-24 text-right`}
               aria-label={`Target rate in ${meta.unit}`}
             />
-            <span className="w-14 text-[11px] text-text-faint">{meta.unit}</span>
+            <MonoLabel className="w-14">{meta.unit}</MonoLabel>
           </span>
         </label>
       )}
 
       {updateGoal.isError && (
-        <p className="mt-3 text-xs text-alert">{updateGoal.error.message}</p>
+        <ErrorNote className="mt-4">{updateGoal.error.message}</ErrorNote>
       )}
-      <button
+      <Button
         onClick={submit}
         disabled={!rateValid || !dirty || updateGoal.isPending}
-        className="mt-4 w-full rounded-control bg-accent-faint py-3 text-sm font-medium text-accent transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+        variant={dirty ? "primary" : "secondary"}
+        className="mt-5 w-full"
       >
         {updateGoal.isPending
           ? "Saving…"
           : dirty
             ? "Save coaching goal"
             : "Coaching goal saved"}
-      </button>
-    </section>
+      </Button>
+    </GlassCard>
   );
 }

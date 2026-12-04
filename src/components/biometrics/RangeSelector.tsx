@@ -1,6 +1,10 @@
 "use client";
 
+import { Segmented } from "@/components/goals/form";
 import { RANGES, type RangeId } from "./ranges";
+
+// One glass pill drives every Body chart. 44px segments, pressed semantics
+// (it filters a view rather than saving a setting).
 
 export function RangeSelector({
   value,
@@ -10,21 +14,13 @@ export function RangeSelector({
   onChange: (id: RangeId) => void;
 }) {
   return (
-    <div className="flex gap-1" role="group" aria-label="Time range">
-      {RANGES.map((r) => (
-        <button
-          key={r.id}
-          onClick={() => onChange(r.id)}
-          aria-pressed={r.id === value}
-          className={`rounded-control px-2.5 py-1 font-mono text-xs tabular-nums transition-colors ${
-            r.id === value
-              ? "bg-accent-faint text-accent"
-              : "text-text-faint hover:text-text-muted active:bg-surface"
-          }`}
-        >
-          {r.label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label="Time range"
+      mode="pressed"
+      value={value}
+      options={RANGES.map((r) => [r.id, r.label] as const)}
+      onChange={onChange}
+      optionClassName="num px-0"
+    />
   );
 }

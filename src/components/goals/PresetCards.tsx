@@ -2,7 +2,10 @@
 
 import { PRESETS } from "@/lib/goals/presets";
 import type { PresetId } from "@/lib/goals/types";
+import { Check } from "lucide-react";
+import { GlassCard } from "@/components/ui/Glass";
 import { useUpdateGoal } from "./hooks";
+import { CardHeader, CardNote, ErrorNote } from "./form";
 
 // Looksmaxx preset toggles (SPEC.md §7). Toggling persists immediately —
 // the dashboard re-resolves targets and emphasis on the next render.
@@ -19,46 +22,49 @@ export function PresetCards({ active }: { active: PresetId[] }) {
   }
 
   return (
-    <section className="rounded-panel border border-edge bg-surface p-5">
-      <h2 className="font-mono text-label uppercase tracking-[0.18em] text-text-faint">
-        Goal presets
-      </h2>
-      <p className="mt-1.5 text-xs text-text-faint">
+    <GlassCard as="section" aria-labelledby="presets-title">
+      <CardHeader
+        id="presets-title"
+        title="Goal presets"
+        meta={active.length > 0 ? `${active.length} on` : undefined}
+      />
+      <CardNote className="mt-1.5">
         Templates that shift emphasis and nudge targets within healthy
         RDA-based ranges. Your own overrides always win over a preset.
-      </p>
+      </CardNote>
 
-      <div className="mt-4 flex flex-col gap-2">
+      <div className="mt-4 flex flex-col gap-2.5">
         {PRESETS.map((preset) => {
           const isActive = active.includes(preset.id);
           return (
             <button
               key={preset.id}
+              type="button"
               onClick={() => toggle(preset.id)}
               aria-pressed={isActive}
-              className={`rounded-control border p-3.5 text-left transition-colors ${
+              className={`flex min-h-11 items-start gap-3 rounded-control p-4 text-left transition-[background-color,box-shadow] duration-[var(--dur-micro)] ease-out active:scale-[0.99] ${
                 isActive
-                  ? "border-accent-dim bg-accent-faint/30"
-                  : "border-edge active:bg-surface-raised"
+                  ? "bg-accent/[0.08] shadow-[inset_0_0_0_1px_rgb(45_230_214/0.3)]"
+                  : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] hover:bg-white/[0.05]"
               }`}
             >
-              <span className="flex items-center justify-between">
-                <span
-                  className={`text-sm font-medium ${
-                    isActive ? "text-accent" : "text-text"
-                  }`}
-                >
+              <span className="min-w-0 flex-1">
+                <span className="block text-body font-medium text-text">
                   {preset.name}
                 </span>
-                <span
-                  aria-hidden
-                  className={`h-2 w-2 rounded-full ${
-                    isActive ? "glow-accent bg-accent" : "border border-edge"
-                  }`}
-                />
+                <span className="mt-1 block text-label leading-relaxed text-text-muted">
+                  {preset.description}
+                </span>
               </span>
-              <span className="mt-1 block text-xs leading-relaxed text-text-muted">
-                {preset.description}
+              <span
+                aria-hidden
+                className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-[var(--dur-micro)] ${
+                  isActive
+                    ? "glow-accent bg-accent text-bg"
+                    : "shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.18)]"
+                }`}
+              >
+                {isActive && <Check size={14} strokeWidth={2.5} />}
               </span>
             </button>
           );
@@ -66,8 +72,8 @@ export function PresetCards({ active }: { active: PresetId[] }) {
       </div>
 
       {updateGoal.isError && (
-        <p className="mt-3 text-xs text-alert">{updateGoal.error.message}</p>
+        <ErrorNote className="mt-4">{updateGoal.error.message}</ErrorNote>
       )}
-    </section>
+    </GlassCard>
   );
 }

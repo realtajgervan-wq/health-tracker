@@ -1,11 +1,14 @@
 "use client";
 
-// Inline "set today's value" input shared by weight / sleep / measurements.
-// One number field + one action — large tap targets, single primary action
-// per row (§8). Water uses its own quick-add buttons instead (it accumulates).
+// Inline "set today's value" input shared by weight / sleep / measurements and
+// the Today weigh-in prompt. One inset number field + one quiet accent action,
+// both 44px. The button reads "Logged" after a save until the field is edited
+// again: factual feedback, no judgment of the value. Water uses its own
+// quick-add buttons instead (it accumulates).
 
 import { useState } from "react";
 import type { BiometricValueType } from "@/lib/biometrics/types";
+import { ErrorNote, MonoLabel, fieldClass, tonalClass } from "@/components/goals/form";
 import { useLogBiometric } from "./hooks";
 
 export function LogValueForm({
@@ -26,6 +29,7 @@ export function LogValueForm({
   toStorage?: (entered: number) => number;
 }) {
   const [value, setValue] = useState("");
+  const [justLogged, setJustLogged] = useState(false);
   const log = useLogBiometric();
 
   const num = Number(value);
@@ -36,32 +40,45 @@ export function LogValueForm({
     if (!valid || log.isPending) return;
     log.mutate(
       { date, type, value: toStorage(num) },
-      { onSuccess: () => setValue("") },
+      {
+        onSuccess: () => {
+          setValue("");
+          setJustLogged(true);
+        },
+      },
     );
   }
 
   return (
-    <form onSubmit={submit} className="flex gap-2">
-      <div className="relative flex-1">
-        <input
-          inputMode="decimal"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder={placeholder}
-          aria-label={`${type} value`}
-          className="h-11 w-full rounded-control border border-edge bg-bg px-3 pr-10 text-sm tabular-nums text-text outline-none focus:border-accent-dim"
-        />
-        <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-xs text-text-faint">
-          {unit}
-        </span>
+    <form onSubmit={submit}>
+      <div className="flex gap-2">
+        <label className="relative min-w-0 flex-1">
+          <input
+            inputMode="decimal"
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setJustLogged(false);
+            }}
+            placeholder={placeholder}
+            aria-label={`${placeholder ?? type} (${unit})`}
+            className={`${fieldClass} w-full pr-12`}
+          />
+          <MonoLabel className="pointer-events-none absolute inset-y-0 right-3.5 grid place-items-center">
+            {unit}
+          </MonoLabel>
+        </label>
+        <button
+          type="submit"
+          disabled={!valid || log.isPending}
+          className={`${tonalClass} min-w-24 ${justLogged && !valid ? "disabled:opacity-100" : ""}`}
+        >
+          {log.isPending ? "Saving…" : justLogged && !valid ? "Logged" : cta}
+        </button>
       </div>
-      <button
-        type="submit"
-        disabled={!valid || log.isPending}
-        className="h-11 rounded-control bg-accent px-4 text-sm font-medium text-bg transition-opacity disabled:opacity-30"
-      >
-        {log.isPending ? "…" : cta}
-      </button>
+      {log.isError && (
+        <ErrorNote className="mt-2">Couldn&apos;t save that. Check the connection and try again.</ErrorNote>
+      )}
     </form>
   );
 }
