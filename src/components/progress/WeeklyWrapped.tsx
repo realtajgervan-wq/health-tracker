@@ -131,6 +131,10 @@ export function WeeklyWrappedButton() {
 
   const byDate = new Map((agg?.perDay ?? []).map((d) => [d.date, d]));
 
+  // Nothing logged in the last seven days (a brand-new account, or a quiet
+  // week): there's no week to play yet, so no invitation.
+  if (!agg || byDate.size === 0) return null;
+
   return (
     <>
       <button

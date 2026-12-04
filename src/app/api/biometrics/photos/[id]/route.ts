@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { deletePhoto } from "@/lib/biometrics/photos";
 
 // DELETE /api/biometrics/photos/[id]
@@ -7,10 +8,12 @@ export async function DELETE(
   _request: NextRequest,
   ctx: RouteContext<"/api/biometrics/photos/[id]">,
 ) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
   const { id } = await ctx.params;
 
   try {
-    const result = await deletePhoto(id);
+    const result = await deletePhoto(auth, id);
     if (!result.ok) {
       return Response.json({ error: result.error }, { status: result.status });
     }

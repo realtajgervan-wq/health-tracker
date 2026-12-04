@@ -11,7 +11,8 @@ async function main() {
   const { prisma } = await import("@/lib/db");
 
   console.log('1) searchFoods("chicken breast") via USDA…');
-  const results = await searchFoods("chicken breast");
+  // A user id that owns no custom foods, so only the shared USDA cache shows.
+  const results = await searchFoods("00000000-0000-0000-0000-000000000000", "chicken breast");
   for (const f of results.slice(0, 5)) {
     const p = f.per100g;
     console.log(

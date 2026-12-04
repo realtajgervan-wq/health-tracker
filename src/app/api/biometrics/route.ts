@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { DAY_RE } from "@/lib/date";
 import { listBiometrics, upsertBiometricEntry } from "@/lib/biometrics/server";
 import { isValueType, parseBiometricInput } from "@/lib/biometrics/types";
@@ -6,6 +7,9 @@ import { isValueType, parseBiometricInput } from "@/lib/biometrics/types";
 // GET /api/biometrics?type=weight&from=YYYY-MM-DD&to=YYYY-MM-DD
 // Returns one value point per day for `type` across the range (trend charts).
 export async function GET(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+
   const { searchParams } = request.nextUrl;
   const type = searchParams.get("type");
   const from = searchParams.get("from");
@@ -21,10 +25,13 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return Response.json({ entries: await listBiometrics({ type, from, to }) });
+  return Response.json({ entries: await listBiometrics(auth, { type, from, to }) });
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -38,7 +45,7 @@ export async function POST(request: NextRequest) {
   }
 
   return Response.json(
-    { entry: await upsertBiometricEntry(parsed.input) },
+    { entry: await upsertBiometricEntry(auth, parsed.input) },
     { status: 201 },
   );
 }

@@ -51,7 +51,7 @@ npx prisma migrate deploy
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000 and create an account. Each account's data is private to it (Supabase Auth; see `DEPLOY.md` for the dashboard settings, env vars and deploy order).
 
 Run the tests with `npx vitest run`.
 

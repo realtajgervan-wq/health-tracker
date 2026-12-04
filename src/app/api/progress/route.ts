@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { DAY_RE } from "@/lib/date";
 import { dailyNutrition } from "@/lib/progress/server";
 
@@ -6,6 +7,9 @@ import { dailyNutrition } from "@/lib/progress/server";
 // Read-only: one summed nutrient profile per logged day in the range. The
 // Progress charts + Weekly Wrapped aggregate this client-side (no new storage).
 export async function GET(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+
   const { searchParams } = request.nextUrl;
   const from = searchParams.get("from");
   const to = searchParams.get("to");
@@ -17,5 +21,5 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return Response.json({ days: await dailyNutrition(from, to) });
+  return Response.json({ days: await dailyNutrition(auth, from, to) });
 }

@@ -8,15 +8,14 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { dayToDbDate, rowDay } from "@/lib/log/server";
-import { PHOTO_BUCKET, supabaseAdmin } from "@/lib/supabase";
+import { PHOTO_BUCKET, supabaseAdmin } from "@/lib/supabase/admin";
 import {
+  isOwnPhotoPath,
   photoStoragePath,
   SIGNED_URL_TTL,
   validatePhotoUpload,
   type PhotoDTO,
 } from "./photo-types";
-
-const USER_ID = "local";
 
 /**
  * Ensure the PRIVATE bucket exists. Idempotent safety net so the app self-heals
@@ -52,7 +51,7 @@ export interface PhotoUploadError {
  * upload bytes to the private bucket -> persist the path. If the upload fails we
  * roll the row back, so a row never references a missing object.
  */
-export async function uploadPhoto(params: {
+export async function uploadPhoto(userId: string, params: {
   file: File;
   date: string;
   note: string | null;
@@ -67,10 +66,10 @@ export async function uploadPhoto(params: {
   // Create the row first so its id becomes the storage filename. photoUrl is
   // backfilled once the bytes land.
   const row = await prisma.biometricEntry.create({
-    data: { userId: USER_ID, date: dayToDbDate(date), type: "photo", note },
+    data: { userId, date: dayToDbDate(date), type: "photo", note },
   });
 
-  const path = photoStoragePath(USER_ID, row.id, valid.ext);
+  const path = photoStoragePath(userId, row.id, valid.ext);
   const bytes = new Uint8Array(await file.arrayBuffer());
 
   const { error } = await supabaseAdmin()
@@ -96,13 +95,13 @@ export async function uploadPhoto(params: {
  * signed view URL. A failed signing yields url:null so the UI can still show a
  * dated fallback tile rather than dropping the photo.
  */
-export async function listPhotos(params: {
+export async function listPhotos(userId: string, params: {
   from: string;
   to: string;
 }): Promise<PhotoDTO[]> {
   const rows = await prisma.biometricEntry.findMany({
     where: {
-      userId: USER_ID,
+      userId,
       type: "photo",
       photoUrl: { not: null },
       date: { gte: dayToDbDate(params.from), lte: dayToDbDate(params.to) },
@@ -111,7 +110,12 @@ export async function listPhotos(params: {
   });
   if (rows.length === 0) return [];
 
-  const paths = rows.map((r) => r.photoUrl as string);
+  // Only ever sign objects inside this user's own folder, even if a row's
+  // path were somehow wrong (belt and braces on top of the userId filter).
+  const paths = rows
+    .map((r) => r.photoUrl as string)
+    .filter((path) => isOwnPhotoPath(userId, path));
+  if (paths.length === 0) return rows.map((r) => ({ id: r.id, date: rowDay(r.date), url: null, note: r.note }));
   const { data } = await supabaseAdmin()
     .storage.from(PHOTO_BUCKET)
     .createSignedUrls(paths, SIGNED_URL_TTL);
@@ -141,13 +145,13 @@ export interface PhotoDeleteResult {
  * object first means a failure leaves the row intact (retryable) rather than
  * orphaning bytes the user can no longer see or delete.
  */
-export async function deletePhoto(id: string): Promise<PhotoDeleteResult> {
+export async function deletePhoto(userId: string, id: string): Promise<PhotoDeleteResult> {
   const row = await prisma.biometricEntry.findFirst({
-    where: { id, userId: USER_ID, type: "photo" },
+    where: { id, userId, type: "photo" },
   });
   if (!row) return { ok: false, status: 404, error: "Photo not found" };
 
-  if (row.photoUrl) {
+  if (row.photoUrl && isOwnPhotoPath(userId, row.photoUrl)) {
     const { error } = await supabaseAdmin()
       .storage.from(PHOTO_BUCKET)
       .remove([row.photoUrl]);

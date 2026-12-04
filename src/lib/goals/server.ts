@@ -16,8 +16,6 @@ import {
   type ProfileDTO,
 } from "./types";
 
-const USER_ID = "local";
-
 /** Order-insensitive deep equality on {min?, max?} maps. */
 function sameTargets(a: MicroTargets, b: MicroTargets): boolean {
   const keys = Object.keys(a) as NutrientKey[];
@@ -28,33 +26,33 @@ function sameTargets(a: MicroTargets, b: MicroTargets): boolean {
 }
 
 /**
- * Read the single-user Goal row resolved against the profile and active
+ * Read the user's Goal row resolved against the profile and active
  * presets. Phase 3 seeded microTargets with a full generic-adult snapshot;
  * Phase 4 reinterprets the column as SPARSE USER OVERRIDES, so a row still
  * holding exactly that snapshot is converted to "no overrides" once. Upsert
  * (not create-on-miss) so concurrent first requests can't race into a unique
  * violation on user_id.
  */
-export async function getOrCreateGoal(): Promise<GoalDTO> {
+export async function getOrCreateGoal(userId: string): Promise<GoalDTO> {
   const [row, profile, weightKg] = await Promise.all([
     prisma.goal.upsert({
-      where: { userId: USER_ID },
+      where: { userId },
       update: {},
       create: {
-        userId: USER_ID,
+        userId,
         macroTargets: DEFAULT_MACRO_TARGETS as unknown as Prisma.InputJsonValue,
         microTargets: {},
       },
     }),
-    prisma.userProfile.findUnique({ where: { id: USER_ID } }),
-    latestWeightKg(),
+    prisma.userProfile.findUnique({ where: { id: userId } }),
+    latestWeightKg(userId),
   ]);
 
   let overrides = row.microTargets as unknown as MicroTargets;
   if (sameTargets(overrides, DEFAULT_MICRO_TARGETS)) {
     overrides = {};
     await prisma.goal.update({
-      where: { userId: USER_ID },
+      where: { userId },
       data: { microTargets: {} },
     });
   }
@@ -93,11 +91,11 @@ export async function getOrCreateGoal(): Promise<GoalDTO> {
 }
 
 /** Apply a validated patch and return the freshly resolved goal. */
-export async function updateGoal(patch: GoalPatch): Promise<GoalDTO> {
-  await getOrCreateGoal(); // ensures the row exists + legacy seed is converted
+export async function updateGoal(userId: string, patch: GoalPatch): Promise<GoalDTO> {
+  await getOrCreateGoal(userId); // ensures the row exists + legacy seed is converted
 
   await prisma.goal.update({
-    where: { userId: USER_ID },
+    where: { userId },
     data: {
       ...(patch.macroTargets && {
         macroTargets: patch.macroTargets as unknown as Prisma.InputJsonValue,
@@ -114,11 +112,11 @@ export async function updateGoal(patch: GoalPatch): Promise<GoalDTO> {
     },
   });
 
-  return getOrCreateGoal();
+  return getOrCreateGoal(userId);
 }
 
-export async function getProfile(): Promise<ProfileDTO | null> {
-  const row = await prisma.userProfile.findUnique({ where: { id: USER_ID } });
+export async function getProfile(userId: string): Promise<ProfileDTO | null> {
+  const row = await prisma.userProfile.findUnique({ where: { id: userId } });
   if (!row) return null;
   return {
     age: row.age,
@@ -129,11 +127,11 @@ export async function getProfile(): Promise<ProfileDTO | null> {
   };
 }
 
-export async function saveProfile(profile: ProfileDTO): Promise<ProfileDTO> {
+export async function saveProfile(userId: string, profile: ProfileDTO): Promise<ProfileDTO> {
   await prisma.userProfile.upsert({
-    where: { id: USER_ID },
+    where: { id: userId },
     update: profile,
-    create: { id: USER_ID, ...profile },
+    create: { id: userId, ...profile },
   });
   return profile;
 }

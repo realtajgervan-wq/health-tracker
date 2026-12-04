@@ -14,6 +14,8 @@ import type { GoalDTO, ProfileDTO } from "@/lib/goals/types";
 export interface ProfileResponse {
   profile: ProfileDTO | null;
   latestWeightKg: number | null;
+  /** The signed-in account's email (Settings → Account). */
+  email: string | null;
 }
 
 export function useProfile() {

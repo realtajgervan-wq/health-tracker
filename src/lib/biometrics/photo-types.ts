@@ -74,3 +74,8 @@ export function validatePhotoUpload(
   }
   return { ext };
 }
+
+/** True when `path` sits inside `userId`'s own storage folder. */
+export function isOwnPhotoPath(userId: string, path: string): boolean {
+  return userId.length > 0 && path.startsWith(`${userId}/`) && !path.includes("..");
+}

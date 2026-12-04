@@ -23,15 +23,15 @@ export {
 } from "./custom-store";
 
 /**
- * Search foods: local custom foods first (SPEC §11), then USDA. USDA results
+ * Search foods: the user's own custom foods first (SPEC §11), then USDA. USDA results
  * are normalized and cached; records without core macros (some in-progress
  * Foundation entries have no proximate amounts at all) are dropped — they
  * can't be logged or cached. A USDA outage degrades to custom-only results
  * instead of failing the search — unless there are none to show.
  */
-export async function searchFoods(query: string): Promise<CachedFood[]> {
+export async function searchFoods(userId: string, query: string): Promise<CachedFood[]> {
   const [custom, usda] = await Promise.all([
-    searchCustomFoods(query),
+    searchCustomFoods(userId, query),
     searchUsdaFoods(query).then(
       (foods) => ({ foods }),
       (error) => ({ foods: null, error }),

@@ -24,7 +24,7 @@ describe("extForMime", () => {
 
 describe("photoStoragePath", () => {
   it("keys the object by user and row id (one object per row)", () => {
-    expect(photoStoragePath("local", "abc123", "jpg")).toBe("local/abc123.jpg");
+    expect(photoStoragePath("user-a", "abc123", "jpg")).toBe("user-a/abc123.jpg");
   });
 });
 

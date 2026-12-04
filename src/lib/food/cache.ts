@@ -20,7 +20,10 @@ export type CachedFood = NormalizedFood & { id: string | null };
  * energy/protein/carbs/fat non-null — null means the source didn't report
  * them) are returned uncached rather than stored with invented zeros.
  */
-export async function cacheFood(food: NormalizedFood): Promise<CachedFood> {
+export async function cacheFood(
+  food: NormalizedFood,
+  opts: { ownerId?: string } = {},
+): Promise<CachedFood> {
   const p = food.per100g;
   if (!hasCoreMacros(p)) return { ...food, id: null };
 
@@ -48,6 +51,8 @@ export async function cacheFood(food: NormalizedFood): Promise<CachedFood> {
     create: {
       source: food.source,
       sourceId: food.sourceId,
+      // Set only for custom foods; the shared cache stays owner-less.
+      ownerId: opts.ownerId ?? null,
       ...foodData,
       per100g: { create: profileData },
     },

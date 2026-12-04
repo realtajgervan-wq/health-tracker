@@ -33,6 +33,7 @@ import { useLastSeen } from "@/components/home/useLastSeen";
 import { DayTimeline } from "@/components/home/DayTimeline";
 import { Contributors } from "@/components/home/Contributors";
 import { WeighInPrompt } from "@/components/dashboard/WeighInPrompt";
+import { SetupPrompt } from "@/components/home/SetupPrompt";
 import { WeeklyWrappedButton } from "@/components/progress/WeeklyWrapped";
 import { LogAgainButton, canLogAgain } from "@/components/log/LogAgainButton";
 
@@ -142,6 +143,7 @@ function Dashboard({ today }: { today: string }) {
       <Atmosphere progress={loaded ? progress : 0} locked={loaded && locked} />
       <main className="mx-auto w-full max-w-md flex-1 px-5 pb-8">
         <DayHeader date={date} onChange={setDate} />
+        <SetupPrompt className="mt-4" />
 
         {day.isError || goal.isError ? (
           <p className="mt-16 text-center text-[15px] text-white/60">

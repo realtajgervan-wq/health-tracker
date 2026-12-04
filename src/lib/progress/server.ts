@@ -14,11 +14,12 @@ import type { DayNutrition } from "./types";
  * with no entries are omitted (the aggregation treats them as unlogged gaps).
  */
 export async function dailyNutrition(
+  userId: string,
   from: string,
   to: string,
 ): Promise<DayNutrition[]> {
   const rows = await prisma.logEntry.findMany({
-    where: { date: { gte: dayToDbDate(from), lte: dayToDbDate(to) } },
+    where: { userId, date: { gte: dayToDbDate(from), lte: dayToDbDate(to) } },
     include: { food: { include: { per100g: true } } },
     orderBy: { date: "asc" },
   });

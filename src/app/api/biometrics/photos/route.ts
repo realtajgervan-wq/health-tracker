@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { DAY_RE } from "@/lib/date";
 import { listPhotos, uploadPhoto } from "@/lib/biometrics/photos";
 
@@ -6,6 +7,9 @@ import { listPhotos, uploadPhoto } from "@/lib/biometrics/photos";
 // Progress-photo timeline for the range, newest first, each with a short-lived
 // signed view URL (the private bucket is never exposed directly).
 export async function GET(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+
   const { searchParams } = request.nextUrl;
   const from = searchParams.get("from");
   const to = searchParams.get("to");
@@ -18,7 +22,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    return Response.json({ photos: await listPhotos({ from, to }) });
+    return Response.json({ photos: await listPhotos(auth, { from, to }) });
   } catch (error) {
     return Response.json({ error: messageOf(error) }, { status: 500 });
   }
@@ -28,6 +32,9 @@ export async function GET(request: NextRequest) {
 // Uploads bytes server-side to the private bucket using the secret key, then
 // records a BiometricEntry{type:'photo'}. Append-style: many photos per day.
 export async function POST(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+
   let form: FormData;
   try {
     form = await request.formData();
@@ -51,7 +58,7 @@ export async function POST(request: NextRequest) {
   const note = typeof noteRaw === "string" && noteRaw.trim() ? noteRaw.trim() : null;
 
   try {
-    const result = await uploadPhoto({ file, date, note });
+    const result = await uploadPhoto(auth, { file, date, note });
     if (!result.ok) {
       return Response.json({ error: result.error }, { status: result.status });
     }

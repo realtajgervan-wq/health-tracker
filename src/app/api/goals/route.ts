@@ -1,12 +1,18 @@
 import { type NextRequest } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { parseGoalPatch } from "@/lib/goals/parse";
 import { getOrCreateGoal, updateGoal } from "@/lib/goals/server";
 
 export async function GET() {
-  return Response.json({ goal: await getOrCreateGoal() });
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+  return Response.json({ goal: await getOrCreateGoal(auth) });
 }
 
 export async function PUT(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -19,5 +25,5 @@ export async function PUT(request: NextRequest) {
     return Response.json({ error: parsed.error }, { status: 400 });
   }
 
-  return Response.json({ goal: await updateGoal(parsed.patch) });
+  return Response.json({ goal: await updateGoal(auth, parsed.patch) });
 }

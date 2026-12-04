@@ -67,9 +67,13 @@ model Food {
   defaultServingG Float            @map("default_serving_g")
   per100g         NutrientProfile?
   logEntries      LogEntry[]
+  // Custom foods are private to the user who made them; USDA / Open Food
+  // Facts foods are a shared cache and leave this null.
+  ownerId         String?          @map("owner_id")
   createdAt       DateTime         @default(now()) @map("created_at")
 
   @@unique([source, sourceId])
+  @@index([ownerId])
   @@map("foods")
 }
 
@@ -118,7 +122,7 @@ model NutrientProfile {
 
 model LogEntry {
   id            String   @id @default(cuid())
-  userId        String   @default("local") @map("user_id")
+  userId        String   @map("user_id") // Supabase Auth user id (auth.users.id)
   date          DateTime @db.Date
   meal          Meal
   foodId        String   @map("food_id")
@@ -132,7 +136,7 @@ model LogEntry {
 
 model Goal {
   id            String   @id @default(cuid())
-  userId        String   @unique @default("local") @map("user_id")
+  userId        String   @unique @map("user_id") // Supabase Auth user id
   macroTargets  Json     @map("macro_targets") // { kcal, protein_g, carbs_g, fat_g }
   microTargets  Json     @map("micro_targets") // { <nutrient_key>: { min, max? } }
   activePresets Json     @default("[]") @map("active_presets") // [presetId]
@@ -152,7 +156,7 @@ enum GoalMode {
 
 model BiometricEntry {
   id        String        @id @default(cuid())
-  userId    String        @default("local") @map("user_id")
+  userId    String        @map("user_id") // Supabase Auth user id
   date      DateTime      @db.Date
   type      BiometricType
   value     Float?
@@ -165,7 +169,7 @@ model BiometricEntry {
 }
 
 model UserProfile {
-  id            String        @id @default("local")
+  id            String        @id // = Supabase Auth user id
   age           Int
   sex           Sex
   heightCm      Float         @map("height_cm")

@@ -24,7 +24,7 @@ import {
 // Profile editor (Phase 4): age, sex, height, activity, units. Height is
 // stored in cm regardless of the display units; imperial users edit ft + in.
 
-const ACTIVITY_OPTIONS: Array<[ActivityLevel, string]> = [
+export const ACTIVITY_OPTIONS: Array<[ActivityLevel, string]> = [
   ["sedentary", "Sedentary: desk day, little exercise"],
   ["light", "Light: exercise 1-3 days/week"],
   ["moderate", "Moderate: exercise 3-5 days/week"],
@@ -32,7 +32,7 @@ const ACTIVITY_OPTIONS: Array<[ActivityLevel, string]> = [
   ["very_active", "Very active: hard training or physical job"],
 ];
 
-const CM_PER_IN = 2.54;
+export const CM_PER_IN = 2.54;
 
 function toFtIn(cm: number): { ft: string; inch: string } {
   const totalIn = cm / CM_PER_IN;

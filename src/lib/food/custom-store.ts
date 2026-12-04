@@ -17,29 +17,37 @@ import {
  * validated upstream) so the add flow can log it immediately.
  */
 export async function createCustomFood(
+  userId: string,
   input: CustomFoodInput,
 ): Promise<CachedFood> {
-  return cacheFood({
-    source: "custom",
-    sourceId: randomUUID(),
-    name: input.name,
-    brand: input.brand,
-    servingOptions: customServingOptions(input.servingGrams),
-    defaultServingG: input.servingGrams,
-    per100g: per100gFromServing(input.perServing, input.servingGrams),
-  });
+  return cacheFood(
+    {
+      source: "custom",
+      sourceId: randomUUID(),
+      name: input.name,
+      brand: input.brand,
+      servingOptions: customServingOptions(input.servingGrams),
+      defaultServingG: input.servingGrams,
+      per100g: per100gFromServing(input.perServing, input.servingGrams),
+    },
+    { ownerId: userId },
+  );
 }
 
 /**
  * Re-run the conversion and overwrite a custom food in place. Only foods with
- * source='custom' are editable; returns null if the id doesn't match one.
+ * source='custom' owned by `userId` are editable; returns null otherwise.
  */
 export async function updateCustomFood(
+  userId: string,
   id: string,
   input: CustomFoodInput,
 ): Promise<CachedFood | null> {
-  const existing = await prisma.food.findUnique({ where: { id } });
-  if (!existing || existing.source !== "custom") return null;
+  // Only the owner can edit; anyone else's food is "not found".
+  const existing = await prisma.food.findFirst({
+    where: { id, source: "custom", ownerId: userId },
+  });
+  if (!existing) return null;
 
   const per100g = per100gFromServing(input.perServing, input.servingGrams);
   const profileData = {
@@ -52,7 +60,7 @@ export async function updateCustomFood(
   const options = customServingOptions(input.servingGrams);
 
   const row = await prisma.food.update({
-    where: { id },
+    where: { id, ownerId: userId },
     data: {
       name: input.name,
       brand: input.brand,
@@ -77,13 +85,17 @@ export async function updateCustomFood(
 }
 
 /**
- * Local custom foods matching a search query (name or brand, case-
+ * This user's custom foods matching a search query (name or brand, case-
  * insensitive). Search surfaces these BEFORE remote results (SPEC §11).
  */
-export async function searchCustomFoods(query: string): Promise<CachedFood[]> {
+export async function searchCustomFoods(
+  userId: string,
+  query: string,
+): Promise<CachedFood[]> {
   const rows = await prisma.food.findMany({
     where: {
       source: "custom",
+      ownerId: userId,
       OR: [
         { name: { contains: query, mode: "insensitive" } },
         { brand: { contains: query, mode: "insensitive" } },

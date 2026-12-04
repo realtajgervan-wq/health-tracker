@@ -1,7 +1,11 @@
 import { type NextRequest } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { searchFoods } from "@/lib/food";
 
 export async function GET(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+
   const query = request.nextUrl.searchParams.get("q")?.trim();
   if (!query) {
     return Response.json(
@@ -11,7 +15,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const foods = await searchFoods(query);
+    const foods = await searchFoods(auth, query);
     return Response.json({ foods });
   } catch (error) {
     console.error("searchFoods failed:", error);

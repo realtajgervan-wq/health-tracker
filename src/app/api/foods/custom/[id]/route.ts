@@ -1,10 +1,13 @@
 import { type NextRequest } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { parseCustomFoodInput, updateCustomFood } from "@/lib/food";
 
 export async function PATCH(
   request: NextRequest,
   ctx: RouteContext<"/api/foods/custom/[id]">,
 ) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
   const { id } = await ctx.params;
 
   let body: unknown;
@@ -19,7 +22,7 @@ export async function PATCH(
     return Response.json({ error: parsed.error }, { status: 400 });
   }
 
-  const food = await updateCustomFood(id, parsed.input);
+  const food = await updateCustomFood(auth, id, parsed.input);
   if (!food) {
     return Response.json({ error: "Custom food not found" }, { status: 404 });
   }

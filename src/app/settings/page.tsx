@@ -20,6 +20,7 @@ import { GoalModeCard } from "@/components/goals/GoalModeCard";
 import { PresetCards } from "@/components/goals/PresetCards";
 import { MicroTargetList } from "@/components/goals/MicroTargetList";
 import { SoundCard } from "@/components/goals/SoundCard";
+import { AccountSection } from "@/components/settings/AccountSection";
 import { TargetWeightEditor } from "@/components/goals/TargetWeightEditor";
 import { ErrorNote, ICON_STROKE } from "@/components/goals/form";
 import s from "@/components/ui/screen.module.css";
@@ -130,6 +131,8 @@ export default function SettingsPage() {
           <div className={s.flat}>
             <SoundCard />
           </div>
+
+          <AccountSection email={profile.data.email} />
         </div>
       )}
     </main>

@@ -15,19 +15,18 @@ import {
   type BiometricValueType,
 } from "./types";
 
-const USER_ID = "local";
-
 /**
  * Upsert today's row for (type, date), combining with any existing value by op.
  * No DB unique constraint backs this (photos may repeat per day), so we read the
- * existing value-row then update or create — fine for the single-user app.
+ * existing value-row then update or create. Always scoped to `userId`.
  */
 export async function upsertBiometricEntry(
+  userId: string,
   input: BiometricInput,
 ): Promise<BiometricDTO> {
   const date = dayToDbDate(input.date);
   const existing = await prisma.biometricEntry.findFirst({
-    where: { userId: USER_ID, date, type: input.type },
+    where: { userId, date, type: input.type },
     orderBy: { createdAt: "asc" },
   });
 
@@ -39,21 +38,21 @@ export async function upsertBiometricEntry(
         data: { value },
       })
     : await prisma.biometricEntry.create({
-        data: { userId: USER_ID, date, type: input.type, value },
+        data: { userId, date, type: input.type, value },
       });
 
   return { id: row.id, date: rowDay(row.date), type: input.type, value };
 }
 
 /** Value entries for a type within [from, to] (inclusive), oldest first. */
-export async function listBiometrics(params: {
+export async function listBiometrics(userId: string, params: {
   type: BiometricValueType;
   from: string;
   to: string;
 }): Promise<BiometricDTO[]> {
   const rows = await prisma.biometricEntry.findMany({
     where: {
-      userId: USER_ID,
+      userId,
       type: params.type,
       date: { gte: dayToDbDate(params.from), lte: dayToDbDate(params.to) },
       value: { not: null },
@@ -70,9 +69,9 @@ export async function listBiometrics(params: {
 }
 
 /** Most recently dated weight entry, in kg. */
-export async function latestWeightKg(): Promise<number | null> {
+export async function latestWeightKg(userId: string): Promise<number | null> {
   const row = await prisma.biometricEntry.findFirst({
-    where: { userId: USER_ID, type: "weight" },
+    where: { userId, type: "weight" },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
   });
   return row?.value ?? null;

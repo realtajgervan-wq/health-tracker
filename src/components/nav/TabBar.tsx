@@ -42,8 +42,12 @@ function TabLink({ tab, active }: { tab: Tab; active: boolean }) {
   );
 }
 
+/** Screens outside the signed-in app (auth, first run) have no tab bar. */
+const NO_TABS = ["/sign-in", "/sign-up", "/auth", "/welcome"];
+
 export function TabBar() {
   const pathname = usePathname() ?? "/";
+  if (NO_TABS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
   return (
     <nav aria-label="Main" className={s.shell}>
