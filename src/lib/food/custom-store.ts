@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { ownBarcodeSourceId } from "./barcode";
 import { cacheFood, profileFromRow, type CachedFood } from "./cache";
 import {
   customServingOptions,
@@ -14,7 +15,10 @@ import {
 
 /**
  * Create a custom food and return it cached (id non-null — core macros are
- * validated upstream) so the add flow can log it immediately.
+ * validated upstream) so the add flow can log it immediately. With a barcode
+ * it's that user's own food for the code ("Add it yourself"): the sourceId
+ * carries the user id, so it never collides with anyone else's, and saving
+ * the same code again updates it.
  */
 export async function createCustomFood(
   userId: string,
@@ -23,7 +27,7 @@ export async function createCustomFood(
   return cacheFood(
     {
       source: "custom",
-      sourceId: randomUUID(),
+      sourceId: input.barcode ? ownBarcodeSourceId(input.barcode, userId) : randomUUID(),
       name: input.name,
       brand: input.brand,
       servingOptions: customServingOptions(input.servingGrams),

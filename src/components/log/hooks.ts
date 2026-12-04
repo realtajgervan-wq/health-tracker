@@ -70,6 +70,8 @@ export interface CustomFoodPayload {
   servingGrams: number;
   /** Per-serving label values; omitted keys are stored as null (unknown). */
   perServing: Partial<Record<NutrientKey, number>>;
+  /** Links the food to a scanned barcode (private to this user). */
+  barcode?: string;
 }
 
 /** Create (no id) or update (id) a custom food; returns it ready to log. */

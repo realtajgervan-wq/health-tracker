@@ -5,6 +5,7 @@ import type { CachedFood, NutrientKey } from "@/lib/food";
 import { scaleProfile } from "@/lib/food/scale";
 import { Button } from "@/components/ui/Button";
 import { useSaveCustomFood, type CustomFoodPayload } from "./hooks";
+import type { AddYourself } from "./scan/ScanStep";
 import { FIELD, LABEL, MICRO_LABELS, NUM_FIELD } from "./format";
 import s from "./log.module.css";
 
@@ -49,16 +50,19 @@ function toInput(value: number | null): string {
 export function CustomFoodForm({
   initial,
   initialName,
+  seed,
   onSaved,
 }: {
   /** Existing custom food to edit; omit to create. */
   initial?: CachedFood;
   /** Prefill for the name field when creating (e.g. the failed search). */
   initialName?: string;
+  /** From a barcode scan that found nothing: saved as their own food for it. */
+  seed?: AddYourself;
   onSaved: (food: CachedFood) => void;
 }) {
   const [name, setName] = useState(initial?.name ?? initialName ?? "");
-  const [brand, setBrand] = useState(initial?.brand ?? "");
+  const [brand, setBrand] = useState(initial?.brand ?? seed?.brand ?? "");
   const [grams, setGrams] = useState(
     initial ? toInput(initial.defaultServingG) : "",
   );
@@ -109,6 +113,7 @@ export function CustomFoodForm({
           brand: brand.trim() || null,
           servingGrams: parsedGrams,
           perServing,
+          ...(seed && !initial ? { barcode: seed.barcode } : {}),
         },
       },
       { onSuccess: onSaved },
@@ -176,6 +181,11 @@ export function CustomFoodForm({
           </label>
         </div>
 
+        {seed && (
+          <p className="num mb-3 px-1 text-label text-text-faint">
+            Barcode {seed.barcode} · only you can see this food
+          </p>
+        )}
         <p className={`mb-2 px-1 ${LABEL}`}>Label values · per serving</p>
 
         <div className="glass mb-3 px-5 py-4">

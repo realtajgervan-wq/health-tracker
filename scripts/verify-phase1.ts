@@ -25,8 +25,10 @@ async function main() {
   if (results.length === 0) throw new Error("search returned no results");
 
   console.log("\n2) lookupBarcode(3017624010701) via Open Food Facts…");
-  const nutella = await lookupBarcode("3017624010701");
-  if (!nutella) throw new Error("Nutella barcode did not resolve");
+  // Any user id works: no one owns a food for this code, so it's the shared cache / OFF.
+  const result = await lookupBarcode("verify-script", "3017624010701");
+  if (result.status !== "found") throw new Error("Nutella barcode did not resolve");
+  const nutella = result.food;
   const np = nutella.per100g;
   console.log(
     `   - [${nutella.id ? "cached" : "UNCACHED"}] ${nutella.name} (${nutella.brand})` +
@@ -38,8 +40,8 @@ async function main() {
   const counts = await prisma.food.groupBy({ by: ["source"], _count: true });
   for (const c of counts) console.log(`   - ${c.source}: ${c._count} foods cached`);
 
-  const again = await lookupBarcode("3017624010701");
-  console.log(`   - repeat barcode lookup served from cache: id=${again?.id}`);
+  const again = await lookupBarcode("verify-script", "3017624010701");
+  console.log(`   - repeat barcode lookup served from cache: id=${again.status === "found" ? again.food.id : "none"}`);
 
   await prisma.$disconnect();
   console.log("\nPhase 1 acceptance criteria met.");

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { ChevronLeft, ScanBarcode, Search, X } from "lucide-react";
 import type { CachedFood } from "@/lib/food";
 import { scaleProfile } from "@/lib/food/scale";
 import { MEALS, type LogEntryDTO, type Meal } from "@/lib/log/types";
 import { Button } from "@/components/ui/Button";
 import { CustomFoodForm } from "./CustomFoodForm";
+import { ScanStep, type AddYourself } from "./scan/ScanStep";
 import { useAddEntry, useFoodSearch, useRecentFoods } from "./hooks";
 import { FIELD, fmt, fmtMicro, LABEL, MICRO_LABELS, NUM_FIELD } from "./format";
 import { storedServing } from "./lastServing";
@@ -18,7 +19,9 @@ import s from "./log.module.css";
 // with a row of Recent chips: one tap logs that food with its last serving to
 // the chosen meal (default: by time of day) and the page offers Undo. Search
 // -> pick -> serving (remembered) -> add is the full path. Custom foods
-// (SPEC §11): create from search, edit from the serving step.
+// (SPEC §11): create from search, edit from the serving step. Scan: the
+// barcode button opens the camera; a found product goes to the serving step,
+// a missing one offers "Add it yourself" (a private food for that code).
 
 const STROKE = 1.75;
 const RECENT_CHIPS = 12;
@@ -40,16 +43,20 @@ export function AddFoodOverlay({
 }) {
   const [selected, setSelected] = useState<CachedFood | null>(null);
   const [form, setForm] = useState<
-    { mode: "create"; initialName: string } | { mode: "edit" } | null
+    | { mode: "create"; initialName: string; seed?: AddYourself }
+    | { mode: "edit" }
+    | null
   >(null);
+  const [scanning, setScanning] = useState(false);
   const [picked, setPicked] = useState<Meal | null>(meal);
   // Client-only (null during SSR/hydration), so the server's clock never leaks in.
   const timeMeal = useDefaultMeal();
   const current = picked ?? timeMeal;
 
   function back() {
-    if (form) setForm(null); // create -> search, edit -> serving step
+    if (form) setForm(null); // create -> search/scan, edit -> serving step
     else if (selected) setSelected(null);
+    else if (scanning) setScanning(false);
     else onClose();
   }
 
@@ -112,11 +119,15 @@ export function AddFoodOverlay({
 
   const title = form
     ? form.mode === "create"
-      ? "New custom food"
+      ? form.seed
+        ? "Add it yourself"
+        : "New custom food"
       : `Edit ${selected?.name}`
     : selected
       ? selected.name
-      : "Add food";
+      : scanning
+        ? "Scan a barcode"
+        : "Add food";
 
   return (
     <>
@@ -130,7 +141,7 @@ export function AddFoodOverlay({
       >
         <div aria-hidden className={s.grabber} />
         <header className="flex items-center gap-1 px-3 pb-2 pt-2">
-          {form || selected ? (
+          {form || selected || scanning ? (
             <button
               type="button"
               onClick={back}
@@ -164,9 +175,11 @@ export function AddFoodOverlay({
           <CustomFoodForm
             initial={form.mode === "edit" ? selected ?? undefined : undefined}
             initialName={form.mode === "create" ? form.initialName : undefined}
+            seed={form.mode === "create" ? form.seed : undefined}
             onSaved={(food) => {
               setSelected(food);
               setForm(null);
+              setScanning(false);
             }}
           />
         ) : selected ? (
@@ -177,6 +190,11 @@ export function AddFoodOverlay({
             onAdded={added}
             onEdit={selected.source === "custom" ? () => setForm({ mode: "edit" }) : undefined}
           />
+        ) : scanning ? (
+          <ScanStep
+            onFound={setSelected}
+            onEnterNumbers={(seed) => setForm({ mode: "create", initialName: seed.name, seed })}
+          />
         ) : (
           <SearchStep
             meal={current}
@@ -184,6 +202,7 @@ export function AddFoodOverlay({
             onPick={setSelected}
             onAdded={added}
             onCreate={(initialName) => setForm({ mode: "create", initialName })}
+            onScan={() => setScanning(true)}
           />
         )}
       </div>
@@ -224,12 +243,14 @@ function SearchStep({
   onPick,
   onAdded,
   onCreate,
+  onScan,
 }: {
   meal: Meal | null;
   date: string;
   onPick: (food: CachedFood) => void;
   onAdded: (entry: LogEntryDTO) => void;
   onCreate: (initialName: string) => void;
+  onScan: () => void;
 }) {
   const [input, setInput] = useState("");
   const { query, result } = useFoodSearch(input);
@@ -248,7 +269,8 @@ function SearchStep({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <label className="relative mx-5 block">
+      <div className="mx-5 flex gap-2">
+      <label className="relative block min-w-0 flex-1">
         <Search
           aria-hidden
           size={18}
@@ -268,6 +290,15 @@ function SearchStep({
           className={`w-full pl-11 ${FIELD}`}
         />
       </label>
+      <button
+        type="button"
+        onClick={onScan}
+        aria-label="Scan a barcode"
+        className="grid w-12 shrink-0 place-items-center rounded-control text-text shadow-[inset_0_0_0_1px_var(--color-line)] transition-[transform,background-color] duration-[var(--dur-micro)] hover:bg-white/[0.04] active:scale-[0.96]"
+      >
+        <ScanBarcode aria-hidden size={20} strokeWidth={STROKE} />
+      </button>
+      </div>
 
       <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 ${s.safeBottom}`}>
         {showRecent && <RecentChips meal={meal} date={date} onAdded={onAdded} />}

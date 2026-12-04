@@ -5,6 +5,7 @@
 // Prisma-backed CRUD lives in custom-store.ts so this module stays testable
 // without a database.
 
+import { isBarcode } from "./barcode";
 import { scaleProfile } from "./scale";
 import {
   NUTRIENT_KEYS,
@@ -20,6 +21,8 @@ export interface CustomFoodInput {
   servingGrams: number;
   /** Label values per serving. null = not on the label. */
   perServing: NutrientProfile;
+  /** Product barcode, when made from a scan ("Add it yourself"). */
+  barcode?: string;
 }
 
 /** Core macros the DB requires non-null (and every label reports). */
@@ -95,8 +98,22 @@ export function parseCustomFoodInput(
     if (perServing[key] === null) return { error: `${key} is required` };
   }
 
+  let barcode: string | undefined;
+  if (raw.barcode !== undefined && raw.barcode !== null) {
+    if (typeof raw.barcode !== "string" || !isBarcode(raw.barcode)) {
+      return { error: "barcode must be 6-14 digits" };
+    }
+    barcode = raw.barcode;
+  }
+
   return {
-    input: { name, brand, servingGrams, perServing: perServing as NutrientProfile },
+    input: {
+      name,
+      brand,
+      servingGrams,
+      perServing: perServing as NutrientProfile,
+      ...(barcode ? { barcode } : {}),
+    },
   };
 }
 
