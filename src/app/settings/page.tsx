@@ -86,8 +86,6 @@ export default function SettingsPage() {
               // remount when saved targets change elsewhere (e.g. suggestion saved)
               key={JSON.stringify(goal.data.macroTargets)}
               targets={goal.data.macroTargets}
-              profile={profile.data.profile}
-              latestWeightKg={profile.data.latestWeightKg}
             />
           </div>
 

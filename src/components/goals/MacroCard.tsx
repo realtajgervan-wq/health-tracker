@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { todayLocal } from "@/lib/date";
-import { fmt } from "@/components/log/format";
-import { suggestMacros, type MacroSuggestion } from "@/lib/goals/suggest";
-import type { MacroTargets, ProfileDTO } from "@/lib/goals/types";
+import Link from "next/link";
+import type { MacroTargets } from "@/lib/goals/types";
 import { Button } from "@/components/ui/Button";
 import { GlassCard } from "@/components/ui/Glass";
-import { useLogWeight, useUpdateGoal } from "./hooks";
+import { useUpdateGoal } from "./hooks";
 import {
   CardHeader,
   CardNote,
@@ -15,15 +13,10 @@ import {
   FieldLabel,
   fieldClass,
   quietClass,
-  tonalClass,
 } from "./form";
 
-// Macro target editor (Phase 4): manual fields plus the optional
-// "suggest from profile" helper — the suggestion only fills the inputs;
-// nothing changes until Save. Accepting a suggestion also records the entered
-// weight as today's biometric (weight lives there, not in the profile).
-
-const KG_PER_LB = 0.45359237;
+// Macro target editor: manual fields. Suggested targets come from the goal
+// planner (/plan), which works them out from goal, pace and training.
 
 // [key, label, unit]
 const FIELDS: Array<[keyof MacroTargets, string, string]> = [
@@ -33,30 +26,14 @@ const FIELDS: Array<[keyof MacroTargets, string, string]> = [
   ["fat_g", "Fat", "g"],
 ];
 
-export function MacroCard({
-  targets,
-  profile,
-  latestWeightKg,
-}: {
-  targets: MacroTargets;
-  profile: ProfileDTO | null;
-  latestWeightKg: number | null;
-}) {
+export function MacroCard({ targets }: { targets: MacroTargets }) {
   const [values, setValues] = useState<Record<keyof MacroTargets, string>>({
     kcal: String(targets.kcal),
     protein_g: String(targets.protein_g),
     carbs_g: String(targets.carbs_g),
     fat_g: String(targets.fat_g),
   });
-  const imperial = profile?.units === "imperial";
-  const [weight, setWeight] = useState(() => {
-    if (latestWeightKg === null) return "";
-    const display = imperial ? latestWeightKg / KG_PER_LB : latestWeightKg;
-    return String(Math.round(display * 10) / 10);
-  });
-  const [suggestion, setSuggestion] = useState<MacroSuggestion | null>(null);
   const updateGoal = useUpdateGoal();
-  const logWeight = useLogWeight();
 
   const parsed: MacroTargets = {
     kcal: Number(values.kcal),
@@ -69,27 +46,6 @@ export function MacroCard({
       values[key] !== "" && Number.isFinite(parsed[key]) && parsed[key] > 0,
   );
   const dirty = FIELDS.some(([key]) => parsed[key] !== targets[key]);
-
-  const weightKg = imperial ? Number(weight) * KG_PER_LB : Number(weight);
-  const weightValid =
-    weight !== "" && Number.isFinite(weightKg) && weightKg > 20 && weightKg < 400;
-
-  function runSuggest() {
-    if (!profile || !weightValid) return;
-    setSuggestion(suggestMacros(profile, weightKg));
-  }
-
-  function acceptSuggestion() {
-    if (!suggestion) return;
-    setValues({
-      kcal: String(suggestion.kcal),
-      protein_g: String(suggestion.protein_g),
-      carbs_g: String(suggestion.carbs_g),
-      fat_g: String(suggestion.fat_g),
-    });
-    logWeight.mutate({ date: todayLocal(), weightKg });
-    setSuggestion(null);
-  }
 
   function submit() {
     if (!valid || updateGoal.isPending) return;
@@ -122,60 +78,15 @@ export function MacroCard({
         ))}
       </div>
 
-      <div className="mt-5 rounded-[20px] bg-white/[0.05] p-4">
-        <p className="text-sm font-medium text-text">Suggest from profile</p>
-        {!profile ? (
-          <CardNote className="mt-1.5">
-            Save your profile above to get a maintenance-calorie suggestion.
-          </CardNote>
-        ) : (
-          <>
-            <CardNote className="mt-1">
-              Fills the fields above. Nothing changes until you save.
-            </CardNote>
-            <div className="mt-3 flex items-center gap-2">
-              <input
-                type="number"
-                inputMode="decimal"
-                min={1}
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                placeholder="Weight"
-                className={`${fieldClass} w-28`}
-                aria-label={`Body weight in ${imperial ? "pounds" : "kilograms"}`}
-              />
-              <FieldLabel>{imperial ? "lb" : "kg"}</FieldLabel>
-              <button
-                type="button"
-                onClick={runSuggest}
-                disabled={!weightValid}
-                className={`${quietClass} ml-auto`}
-              >
-                Suggest
-              </button>
-            </div>
-            {suggestion && (
-              <div className="mt-4 border-t border-white/[0.06] pt-4">
-                <p className="num text-body text-text">
-                  {fmt(suggestion.kcal)} kcal · {suggestion.protein_g} g protein ·{" "}
-                  {suggestion.carbs_g} g carbs · {suggestion.fat_g} g fat
-                </p>
-                <p className="num mt-1 text-label text-text-muted">
-                  Mifflin-St Jeor BMR {fmt(suggestion.bmr)} ×{" "}
-                  {profile.activityLevel.replace("_", " ")} activity ≈ maintenance
-                </p>
-                <button
-                  type="button"
-                  onClick={acceptSuggestion}
-                  className={`${tonalClass} mt-3 w-full`}
-                >
-                  Use these numbers
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+      <Link
+        href="/plan"
+        className={`${quietClass} mt-5 w-full`}
+      >
+        Recalculate from my goal
+      </Link>
+      <CardNote className="mt-2 text-center">
+        Works out targets from your goal, pace and training. You can still edit them.
+      </CardNote>
 
       {updateGoal.isError && (
         <ErrorNote className="mt-4">{updateGoal.error.message}</ErrorNote>

@@ -17,6 +17,7 @@ import { ProfileButton } from "@/components/nav/ProfileButton";
 import { ErrorNote } from "@/components/goals/form";
 import { JourneyView } from "@/components/goals/journey/JourneyView";
 import { GoalStory } from "@/components/goals/journey/GoalStory";
+import { UpdateGoalLink } from "@/components/goals/UpdateGoalLink";
 
 /** All time: the aggregate starts at the first logged day it finds. */
 const ALL_TIME_FROM = "2000-01-01";
@@ -31,6 +32,7 @@ export default function GoalsPage() {
     <main className="mx-auto w-full max-w-md flex-1 px-5 pb-10">
       <PageHeader label="Goals" meta="How far you've come" right={<ProfileButton className="-mr-1.5" />} />
       {today && <Journey today={today} />}
+      <UpdateGoalLink className="mt-10" />
     </main>
   );
 }
