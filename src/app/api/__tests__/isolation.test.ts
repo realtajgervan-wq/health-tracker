@@ -76,6 +76,7 @@ import * as customRoute from "@/app/api/foods/custom/route";
 import * as customIdRoute from "@/app/api/foods/custom/[id]/route";
 import * as searchRoute from "@/app/api/foods/search/route";
 import * as barcodeRoute from "@/app/api/foods/barcode/[code]/route";
+import * as labelRoute from "@/app/api/foods/label/route";
 
 const A = "aaaaaaaa-0000-4000-8000-00000000000a";
 const B = "bbbbbbbb-0000-4000-8000-00000000000b";
@@ -155,6 +156,8 @@ describe("every route needs a session", () => {
       () => customIdRoute.PATCH(send("/api/foods/custom/x", "PATCH", {}), ctx({ id: "x" })),
     ],
     ["GET /api/foods/search", () => searchRoute.GET(get("/api/foods/search?q=banana"))],
+    ["GET /api/foods/label", () => labelRoute.GET()],
+    ["POST /api/foods/label", () => labelRoute.POST(send("/api/foods/label", "POST", {}))],
     [
       "GET /api/foods/barcode/[code]",
       () => barcodeRoute.GET(get("/api/foods/barcode/3017624010701"), ctx({ code: "3017624010701" })),

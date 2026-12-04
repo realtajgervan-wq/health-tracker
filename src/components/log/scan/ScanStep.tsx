@@ -6,11 +6,12 @@
 // person's own private food for that barcode, so the next scan finds it.
 
 import { useEffect, useState } from "react";
-import { Camera, PencilLine, ScanBarcode } from "lucide-react";
+import { PencilLine, ScanBarcode } from "lucide-react";
 import type { CachedFood } from "@/lib/food";
 import { Button } from "@/components/ui/Button";
 import s from "../log.module.css";
 import { BarcodeScanner } from "./BarcodeScanner";
+import { LabelPhotoButton } from "./LabelPhotoButton";
 import { lookupBarcodeClient, type LookupResult } from "./lookup";
 
 export interface AddYourself {
@@ -32,8 +33,8 @@ export function ScanStep({
 }: {
   onFound: (food: CachedFood) => void;
   onEnterNumbers: (seed: AddYourself) => void;
-  /** Present only when the label reader is configured (Part C). */
-  onLabelPhoto?: (seed: AddYourself) => void;
+  /** Present only when the label reader is set up (ANTHROPIC_API_KEY). */
+  onLabelPhoto?: (seed: AddYourself, photo: File) => void;
 }) {
   const [phase, setPhase] = useState<Phase>({ at: "scan" });
 
@@ -99,7 +100,7 @@ function NotFound({
 }: {
   result: Extract<LookupResult, { kind: "missing" }>;
   onEnterNumbers: (seed: AddYourself) => void;
-  onLabelPhoto?: (seed: AddYourself) => void;
+  onLabelPhoto?: (seed: AddYourself, photo: File) => void;
   onRescan: () => void;
 }) {
   const seed: AddYourself = {
@@ -129,10 +130,9 @@ function NotFound({
 
       <div className="flex flex-col gap-2">
         {onLabelPhoto && (
-          <Button className="min-h-12 w-full" onClick={() => onLabelPhoto(seed)}>
-            <Camera aria-hidden size={18} strokeWidth={1.75} />
+          <LabelPhotoButton className="w-full" onPick={(file) => onLabelPhoto(seed, file)}>
             Take a photo of the label
-          </Button>
+          </LabelPhotoButton>
         )}
         <Button
           variant={onLabelPhoto ? "secondary" : "primary"}

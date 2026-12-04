@@ -8,6 +8,7 @@ import { MEALS, type LogEntryDTO, type Meal } from "@/lib/log/types";
 import { Button } from "@/components/ui/Button";
 import { CustomFoodForm } from "./CustomFoodForm";
 import { ScanStep, type AddYourself } from "./scan/ScanStep";
+import { useLabelReader } from "./scan/labelClient";
 import { useAddEntry, useFoodSearch, useRecentFoods } from "./hooks";
 import { FIELD, fmt, fmtMicro, LABEL, MICRO_LABELS, NUM_FIELD } from "./format";
 import { storedServing } from "./lastServing";
@@ -43,11 +44,13 @@ export function AddFoodOverlay({
 }) {
   const [selected, setSelected] = useState<CachedFood | null>(null);
   const [form, setForm] = useState<
-    | { mode: "create"; initialName: string; seed?: AddYourself }
+    | { mode: "create"; initialName: string; seed?: AddYourself; photo?: File }
     | { mode: "edit" }
     | null
   >(null);
   const [scanning, setScanning] = useState(false);
+  const labelReader = useLabelReader();
+  const labelEnabled = labelReader.data?.enabled === true;
   const [picked, setPicked] = useState<Meal | null>(meal);
   // Client-only (null during SSR/hydration), so the server's clock never leaks in.
   const timeMeal = useDefaultMeal();
@@ -176,6 +179,8 @@ export function AddFoodOverlay({
             initial={form.mode === "edit" ? selected ?? undefined : undefined}
             initialName={form.mode === "create" ? form.initialName : undefined}
             seed={form.mode === "create" ? form.seed : undefined}
+            photo={form.mode === "create" ? form.photo : undefined}
+            labelEnabled={labelEnabled}
             onSaved={(food) => {
               setSelected(food);
               setForm(null);
@@ -194,6 +199,11 @@ export function AddFoodOverlay({
           <ScanStep
             onFound={setSelected}
             onEnterNumbers={(seed) => setForm({ mode: "create", initialName: seed.name, seed })}
+            onLabelPhoto={
+              labelEnabled
+                ? (seed, photo) => setForm({ mode: "create", initialName: seed.name, seed, photo })
+                : undefined
+            }
           />
         ) : (
           <SearchStep
