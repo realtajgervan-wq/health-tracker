@@ -1,0 +1,178 @@
+/*
+ * Weekly Wrapped story (DESIGN-v2 §Reward moments item 5). Each slide sits on
+ * a soft gradient field in its own hue (aura-like radial gradients, no
+ * images). Fields are stacked and crossfade by opacity; slides enter with a
+ * short translate + fade. Animated properties: transform and opacity only.
+ * Reduced motion: no slide transitions, fields swap instantly.
+ */
+
+.root {
+  /* Above the tab bar (40). The grain (60) still sits over it, as everywhere. */
+  overscroll-behavior: contain;
+}
+
+/* --------------------------------------------------------------- fields */
+
+.field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 520ms ease-out;
+  /* --hue / --hue2: space-separated rgb triplets, set per slide. */
+  background:
+    radial-gradient(120% 62% at 12% -4%, rgb(var(--hue) / 0.42), transparent 62%),
+    radial-gradient(95% 55% at 108% 78%, rgb(var(--hue2, var(--hue)) / 0.24), transparent 64%),
+    radial-gradient(80% 45% at 40% 52%, rgb(var(--hue) / 0.07), transparent 70%),
+    linear-gradient(180deg, rgb(9 12 18 / 0) 0%, rgb(9 12 18 / 0.55) 100%);
+}
+
+.field[data-active="true"] {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------- progress */
+
+.segment {
+  position: relative;
+  height: 3px;
+  flex: 1 1 0;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.segmentFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.92);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.segmentFill[data-on="true"] {
+  transform: scaleX(1);
+}
+
+/* ---------------------------------------------------------------- slides */
+
+.stage {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.enterNext {
+  animation: enter-next 320ms var(--ease-out) backwards;
+}
+
+.enterPrev {
+  animation: enter-prev 320ms var(--ease-out) backwards;
+}
+
+@keyframes enter-next {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes enter-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+/* Slide content rises in once, staggered with --i. */
+.rise {
+  animation: rise 420ms var(--ease-out) backwards;
+  animation-delay: calc(80ms + var(--i, 0) * 70ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* --------------------------------------------------------------- trigger */
+
+/* "Your week is ready": glass with a teal-to-indigo gradient edge and a
+ * small static aura orb. */
+.trigger {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  --glass-fill: linear-gradient(160deg, rgb(28 44 62 / 0.82) 0%, rgb(24 29 52 / 0.78) 100%);
+  --glass-border: linear-gradient(
+    120deg,
+    rgb(45 230 214 / 0.42) 0%,
+    rgb(108 108 255 / 0.3) 45%,
+    rgb(255 255 255 / 0.04) 100%
+  );
+  transition: transform var(--dur-micro) ease-out;
+}
+
+.trigger:active {
+  transform: scale(0.99);
+}
+
+.trigger::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -70px;
+  right: -50px;
+  width: 220px;
+  height: 180px;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(108 108 255 / 0.22), transparent);
+  pointer-events: none;
+}
+
+.orb {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55) 0%, transparent 34%),
+    radial-gradient(circle at 50% 50%, var(--color-accent) 0%, var(--color-indigo) 78%);
+  box-shadow:
+    0 0 18px rgb(45 230 214 / 0.35),
+    0 0 34px rgb(108 108 255 / 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field,
+  .segmentFill {
+    transition: none;
+  }
+  .enterNext,
+  .enterPrev,
+  .rise {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .field {
+    background:
+      radial-gradient(120% 62% at 12% -4%, rgb(var(--hue) / 0.2), transparent 62%),
+      var(--color-bg);
+  }
+}
+
+/* Short viewports (Safari with its toolbars): a slide that scrolls fades out
+   above the button row instead of being cut hard, so "there's more" reads. */
+@media (max-height: 740px) {
+  .scroller {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  }
+}
