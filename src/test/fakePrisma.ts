@@ -141,9 +141,6 @@ function model(name: string, db: FakeDb, defaults: () => Row) {
       const [row] = table().splice(i, 1);
       return structuredClone(row);
     },
-    async groupBy() {
-      return [];
-    },
     async count(args: Args = {}) {
       return table().filter((r) => matches(r, args.where)).length;
     },
@@ -152,6 +149,9 @@ function model(name: string, db: FakeDb, defaults: () => Row) {
       const count = table().length - keep.length;
       db.tables[name] = keep;
       return { count };
+    },
+    async groupBy() {
+      return [];
     },
   };
 }
@@ -164,6 +164,7 @@ export class FakeDb {
     goal: [],
     biometricEntry: [],
     userProfile: [],
+    labelScan: [],
   };
 
   hydrate(name: string, row: Row, include?: Record<string, unknown>): Row {
@@ -214,4 +215,5 @@ export class FakeDb {
   }));
   biometricEntry = model("biometricEntry", this, () => ({ id: cuid(), value: null, photoUrl: null, note: null, createdAt: new Date() }));
   userProfile = model("userProfile", this, () => ({ units: "metric" }));
+  labelScan = model("labelScan", this, () => ({ id: cuid(), createdAt: new Date() }));
 }

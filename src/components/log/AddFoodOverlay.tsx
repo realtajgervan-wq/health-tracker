@@ -8,9 +8,10 @@ import type { LogEntryDTO } from "@/lib/log/types";
 import { formatClock } from "@/lib/log/time";
 import { Button } from "@/components/ui/Button";
 import { CustomFoodForm } from "./CustomFoodForm";
-import { useAddEntry, useFoodSearch, useLabelReaderEnabled, useRecentFoods } from "./hooks";
+import { useAddEntry, useFoodSearch, useRecentFoods } from "./hooks";
 import { QuickAddStep } from "./QuickAdd";
-import { ScanStep } from "./ScanStep";
+import { ScanStep, type AddYourself } from "./scan/ScanStep";
+import { useLabelReader } from "./scan/labelClient";
 import { FoodIcon } from "@/components/food/FoodIcon";
 import { FIELD, fmt, fmtMicro, LABEL, MICRO_LABELS, NUM_FIELD } from "./format";
 import { storedServing } from "./lastServing";
@@ -24,7 +25,10 @@ import s from "./log.module.css";
 // chips: one tap logs that food with its last serving, and the page offers
 // Undo. Search -> pick -> serving (remembered) -> add is the full path. No
 // meal to choose: the time is all that's recorded. Custom foods (SPEC §11):
-// create from search, edit from the serving step.
+// create from search, edit from the serving step. Scan opens the camera; a
+// found product goes to the serving step, a missing one offers "Add it
+// yourself" (a private food for that code). Photo of label opens the camera
+// and fills a new custom food from the label.
 
 const STROKE = 1.75;
 const RECENT_CHIPS = 12;
@@ -45,8 +49,12 @@ export function AddFoodOverlay({
   const [selected, setSelected] = useState<CachedFood | null>(null);
   const [mode, setMode] = useState<"home" | "scan" | "quick">("home");
   const [form, setForm] = useState<
-    { mode: "create"; initialName: string } | { mode: "edit" } | null
+    | { mode: "create"; initialName: string; seed?: AddYourself; photo?: File }
+    | { mode: "edit" }
+    | null
   >(null);
+  const labelReader = useLabelReader();
+  const labelEnabled = labelReader.data?.enabled === true;
   // Mounted only after a tap (never during SSR), so reading the clock is safe.
   const [loggedAt, setLoggedAt] = useState(() => defaultTimeFor(date));
 
@@ -116,7 +124,9 @@ export function AddFoodOverlay({
 
   const title = form
     ? form.mode === "create"
-      ? "New custom food"
+      ? form.seed
+        ? "Add it yourself"
+        : "New custom food"
       : `Edit ${selected?.name}`
     : selected
       ? selected.name
@@ -177,6 +187,9 @@ export function AddFoodOverlay({
           <CustomFoodForm
             initial={form.mode === "edit" ? selected ?? undefined : undefined}
             initialName={form.mode === "create" ? form.initialName : undefined}
+            seed={form.mode === "create" ? form.seed : undefined}
+            photo={form.mode === "create" ? form.photo : undefined}
+            labelEnabled={labelEnabled}
             onSaved={(food) => {
               setSelected(food);
               setForm(null);
@@ -190,7 +203,15 @@ export function AddFoodOverlay({
             onEdit={selected.source === "custom" ? () => setForm({ mode: "edit" }) : undefined}
           />
         ) : mode === "scan" ? (
-          <ScanStep onFound={setSelected} onCreate={() => setForm({ mode: "create", initialName: "" })} />
+          <ScanStep
+            onFound={setSelected}
+            onEnterNumbers={(seed) => setForm({ mode: "create", initialName: seed.name, seed })}
+            onLabelPhoto={
+              labelEnabled
+                ? (seed, photo) => setForm({ mode: "create", initialName: seed.name, seed, photo })
+                : undefined
+            }
+          />
         ) : mode === "quick" ? (
           <QuickAddStep loggedAt={loggedAt} onAdded={added} />
         ) : (
@@ -199,6 +220,7 @@ export function AddFoodOverlay({
             onPick={setSelected}
             onAdded={added}
             onCreate={(initialName) => setForm({ mode: "create", initialName })}
+            onLabelPhoto={labelEnabled ? (photo) => setForm({ mode: "create", initialName: "", photo }) : undefined}
             onMode={setMode}
           />
         )}
@@ -212,17 +234,19 @@ function SearchStep({
   onPick,
   onAdded,
   onCreate,
+  onLabelPhoto,
   onMode,
 }: {
   loggedAt: string;
   onPick: (food: CachedFood) => void;
   onAdded: (entry: LogEntryDTO) => void;
   onCreate: (initialName: string) => void;
+  /** Present only when the label reader is set up. */
+  onLabelPhoto?: (photo: File) => void;
   onMode: (mode: "scan" | "quick") => void;
 }) {
   const [input, setInput] = useState("");
   const { query, result } = useFoodSearch(input);
-  const labelEnabled = useLabelReaderEnabled();
   // No autofocus: the sheet opens on its choices (search, scan, quick add,
   // label) with the keyboard down, so none of them is hidden under it.
 
@@ -260,13 +284,24 @@ function SearchStep({
               <FoodIcon icon={Rocket} food={{ name: "Quick add", source: "quick" }} size={44} />
               Quick add
             </button>
-            {labelEnabled && (
-              // The label-photo reader lives on its own branch; until it's
-              // merged in, this opens the custom food form to copy the label.
-              <button type="button" onClick={() => onCreate("")} className={s.option}>
+            {onLabelPhoto && (
+              // A real file input (the camera on phones) under the tile, so
+              // the tap itself opens the camera, as iOS requires.
+              <label className={`${s.option} cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}>
                 <FoodIcon icon={Camera} size={44} />
                 Photo of label
-              </button>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) onLabelPhoto(file);
+                  }}
+                />
+              </label>
             )}
           </div>
         )}

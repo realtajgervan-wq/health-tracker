@@ -1,0 +1,75 @@
+/* Barcode viewfinder: the camera in a rounded window, four corner guides and
+ * a slow sweep line. Transform/opacity only; static under reduced motion. */
+
+.viewfinder {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 24px;
+  background: rgb(0 0 0 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.guide {
+  position: absolute;
+  inset: 22% 12%;
+  pointer-events: none;
+}
+
+.corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-color: rgb(255 255 255 / 0.92);
+  border-style: solid;
+  border-width: 0;
+}
+
+.corner:nth-child(1) { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 10px; }
+.corner:nth-child(2) { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 10px; }
+.corner:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 10px; }
+.corner:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 10px; }
+
+.sweep {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(154 219 228 / 0.95), transparent);
+  box-shadow: 0 0 12px rgb(154 219 228 / 0.7);
+  animation: sweep 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes sweep {
+  from { transform: translateY(-38px); opacity: 0.55; }
+  to { transform: translateY(38px); opacity: 1; }
+}
+
+/* Brief flash when a code is read. */
+.hit {
+  position: absolute;
+  inset: 0;
+  background: rgb(154 219 228 / 0.18);
+  animation: hit 420ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes hit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep { animation: none; transform: none; }
+  .hit { animation: none; opacity: 0; }
+}

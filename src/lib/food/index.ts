@@ -4,6 +4,7 @@
 import { cacheFoods, cacheFood, getCachedFood, type CachedFood } from "./cache";
 import { searchCustomFoods } from "./custom-store";
 import { lookupOffBarcode } from "./off";
+import { barcodeVariants, ownBarcodeSourceId } from "./barcode";
 import { hasCoreMacros } from "./types";
 import { searchUsdaFoods } from "./usda";
 
@@ -16,6 +17,7 @@ export type {
   ServingOption,
 } from "./types";
 export { parseCustomFoodInput, type CustomFoodInput } from "./custom";
+export { barcodeVariants, isBarcode, ownBarcodeSourceId } from "./barcode";
 export {
   createCustomFood,
   searchCustomFoods,
@@ -48,15 +50,35 @@ export async function searchFoods(userId: string, query: string): Promise<Cached
   return [...custom, ...cached];
 }
 
-/**
- * Resolve a barcode: Food cache first (OFF is crowd-sourced and rate-friendly,
- * but cached lookups also work offline), then Open Food Facts.
- */
-export async function lookupBarcode(code: string): Promise<CachedFood | null> {
-  const cached = await getCachedFood("off", code);
-  if (cached) return cached;
+export type BarcodeResult =
+  | { status: "found"; food: CachedFood }
+  /** On Open Food Facts but without the four core macros: can't be logged. */
+  | { status: "incomplete"; name: string; brand: string | null }
+  | { status: "not_found" };
 
-  const food = await lookupOffBarcode(code);
-  if (!food) return null;
-  return cacheFood(food);
+/**
+ * Resolve a barcode for one user, trying every form of the code
+ * (barcodeVariants): the user's own food for it first (made with "Add it
+ * yourself"), then the shared Food cache, then Open Food Facts (world
+ * database, so Canadian and US products resolve too).
+ */
+export async function lookupBarcode(userId: string, code: string): Promise<BarcodeResult> {
+  const variants = barcodeVariants(code);
+
+  for (const v of variants) {
+    const own = await getCachedFood("custom", ownBarcodeSourceId(v, userId));
+    if (own) return { status: "found", food: own };
+  }
+  for (const v of variants) {
+    const cached = await getCachedFood("off", v);
+    if (cached) return { status: "found", food: cached };
+  }
+  for (const v of variants) {
+    const food = await lookupOffBarcode(v);
+    if (!food) continue;
+    const cached = await cacheFood(food);
+    if (cached.id === null) return { status: "incomplete", name: food.name, brand: food.brand };
+    return { status: "found", food: cached };
+  }
+  return { status: "not_found" };
 }

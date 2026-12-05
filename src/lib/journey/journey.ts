@@ -19,7 +19,6 @@ import {
   MIN_WEIGH_INS,
   MIN_WEIGHT_SPAN_DAYS,
 } from "@/lib/progress/coach";
-import { KG_PER_LB } from "@/lib/weight";
 import type { GoalMode } from "@/lib/goals/types";
 import type { DayMetric, SeriesPoint, WeekAggregate } from "@/lib/progress/types";
 
@@ -124,10 +123,9 @@ function daysBetween(from: string, to: string): number {
 export function planKgPerWeek(goal: JourneyGoal, nowKg: number): number | null {
   const rate = goal.targetRate && goal.targetRate > 0 ? goal.targetRate : null;
   if (goal.mode === "cut") return nowKg * ((rate ?? DEFAULT_CUT_PCT_PER_WEEK) / 100);
-  if (goal.mode === "lean_bulk") {
-    // A requested lean-bulk rate is lb/week; the default is %/week.
-    return rate !== null ? rate * KG_PER_LB : nowKg * (DEFAULT_BULK_PCT_PER_WEEK / 100);
-  }
+  // Both training modes store the rate as %bodyweight/week, exactly as the
+  // coach (lib/progress/coach) and the goal editors read it.
+  if (goal.mode === "lean_bulk") return nowKg * ((rate ?? DEFAULT_BULK_PCT_PER_WEEK) / 100);
   return null;
 }
 

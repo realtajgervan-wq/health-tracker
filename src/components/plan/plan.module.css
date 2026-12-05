@@ -1,0 +1,263 @@
+/*
+ * Goal planner (onboarding + "Update my goal"): content on the scenery like
+ * Today. Sliders are thin white lines with a solid white thumb, 44px tall to
+ * touch. Explainer cards are the one soft surface (frosted, no border).
+ */
+
+/* ---------- slider ---------- */
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+  --fill: 50%;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #fff var(--fill), rgb(255 255 255 / 0.2) var(--fill));
+}
+
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.2);
+}
+
+.slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 9999px;
+  background: #fff;
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -11px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  transition: transform 150ms ease-out;
+}
+
+.slider::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+}
+
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.slider:focus-visible {
+  outline: none;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 3px rgb(154 219 228 / 0.85),
+    0 4px 14px rgb(0 0 0 / 0.35);
+}
+
+/* "Recommended" tick on a slider track. */
+.sliderWrap {
+  position: relative;
+}
+
+.tick {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: rgb(154 219 228 / 0.95);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* ---------- explainer cards ---------- */
+.card {
+  border-radius: 20px;
+  padding: 16px 18px;
+  background: rgb(10 14 20 / 0.34);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
+}
+
+.cardTitle {
+  font-size: 15px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.cardBody {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(238 241 246 / 0.72);
+}
+
+/* Fades between explainer texts as the pace slider moves. */
+.swap {
+  animation: swap 320ms ease-out both;
+}
+
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- choice rows ---------- */
+.choice {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10px 18px;
+  border-radius: 16px;
+  text-align: left;
+  background: rgb(10 14 20 / 0.36);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  transition:
+    box-shadow 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.choice:active {
+  transform: scale(0.985);
+}
+
+.choice[aria-checked="true"] {
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.85);
+}
+
+.choice:disabled {
+  opacity: 0.45;
+}
+
+/* ---------- projection chart ---------- */
+.chart path[data-draw] {
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+  animation: draw 900ms cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.band {
+  animation: fade 700ms ease-out 200ms both;
+}
+
+.goalDot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1) 750ms both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* ---------- chips (protein base, why-these-numbers tags) ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 16px;
+  border-radius: 9999px;
+  font-size: 14px;
+  color: rgb(238 241 246 / 0.78);
+  background: rgb(10 14 20 / 0.32);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transition:
+    box-shadow 150ms ease-out,
+    color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.chip[aria-checked="true"],
+.chip[aria-pressed="true"] {
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.85);
+}
+
+.chip:disabled {
+  opacity: 0.4;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  color: rgb(238 241 246 / 0.7);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.tag[data-kind="research"] {
+  color: #0b0f14;
+  background: rgb(154 219 228 / 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap,
+  .band,
+  .goalDot,
+  .chart path[data-draw] {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .slider::-webkit-slider-thumb {
+    transition: none;
+  }
+}

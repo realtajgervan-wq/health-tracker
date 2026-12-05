@@ -74,7 +74,7 @@ export async function getOrCreateGoal(userId: string): Promise<GoalDTO> {
     trainingMode && weightKg !== null
       ? {
           ...macroTargets,
-          protein_g: evidenceBasedProtein(weightKg, macroTargets.protein_g),
+          protein_g: evidenceBasedProtein(weightKg, macroTargets.protein_g, profile?.heightCm),
         }
       : macroTargets;
 

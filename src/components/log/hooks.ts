@@ -71,6 +71,8 @@ export interface CustomFoodPayload {
   servingGrams: number;
   /** Per-serving label values; omitted keys are stored as null (unknown). */
   perServing: Partial<Record<NutrientKey, number>>;
+  /** Links the food to a scanned barcode (private to this user). */
+  barcode?: string;
 }
 
 /** Create (no id) or update (id) a custom food; returns it ready to log. */
@@ -150,33 +152,6 @@ export function useQuickAdd() {
       invalidateLog(qc, entry.date);
     },
   });
-}
-
-/** Is the nutrition-label photo reader switched on on this server? (A plain
- *  probe: anything but a clear yes hides the option.) */
-export function useLabelReaderEnabled(): boolean {
-  const q = useQuery({
-    queryKey: ["label-reader"],
-    queryFn: () =>
-      fetch("/api/foods/label")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((body: { enabled?: unknown } | null) => body?.enabled === true)
-        .catch(() => false),
-    staleTime: Infinity,
-    retry: false,
-  });
-  return q.data === true;
-}
-
-/** Look a barcode up (shared Open Food Facts cache). null = no such product. */
-export async function lookupBarcode(code: string): Promise<CachedFood | null> {
-  try {
-    const { food } = await api<{ food: CachedFood }>(`/api/foods/barcode/${encodeURIComponent(code)}`);
-    return food;
-  } catch (error) {
-    if ((error as { status?: number }).status === 404) return null;
-    throw error;
-  }
 }
 
 /** Change an entry's amount and/or time. A time on another day moves it:

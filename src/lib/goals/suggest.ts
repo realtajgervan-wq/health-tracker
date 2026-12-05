@@ -34,11 +34,25 @@ export const PROTEIN_CAP_G_PER_KG = 2.2;
 export function evidenceBasedProtein(
   weightKg: number,
   currentProteinG: number,
+  heightCm?: number | null,
 ): number {
   const floor = Math.round(
-    Math.min(PROTEIN_FLOOR_G_PER_KG, PROTEIN_CAP_G_PER_KG) * weightKg,
+    Math.min(PROTEIN_FLOOR_G_PER_KG, PROTEIN_CAP_G_PER_KG) *
+      proteinFloorWeightKg(weightKg, heightCm),
   );
   return Math.max(currentProteinG, floor);
+}
+
+/**
+ * The bodyweight the protein floor is sized on. With a BMI of 30 or more
+ * (height known), the weight at BMI 27 instead, so the floor tracks lean
+ * mass rather than total weight. Shared by the planner, the goal read and
+ * the adaptive coach, so they always agree.
+ */
+export function proteinFloorWeightKg(weightKg: number, heightCm?: number | null): number {
+  if (!heightCm) return weightKg;
+  const m2 = (heightCm / 100) ** 2;
+  return weightKg / m2 >= 30 ? Math.min(weightKg, 27 * m2) : weightKg;
 }
 
 export function mifflinStJeor(input: {

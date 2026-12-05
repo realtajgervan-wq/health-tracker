@@ -112,10 +112,10 @@ describe("weight journey", () => {
 
   it("works upward for a lean bulk target too", () => {
     const raw = weighIns(56, 70, 0.25);
-    const w = weightJourney(agg(run(56), raw), { weightTargetKg: 74, mode: "lean_bulk", targetRate: 0.5 }, TODAY)!;
+    const w = weightJourney(agg(run(56), raw), { weightTargetKg: 74, mode: "lean_bulk", targetRate: 0.35 }, TODAY)!;
     expect(w.direction).toBe("up");
     expect(w.coveredKg).toBeGreaterThan(1.5);
-    expect(w.pace?.status).toBe("on_plan"); // 0.25 kg/wk vs 0.5 lb/wk ≈ 0.227 kg/wk
+    expect(w.pace?.status).toBe("on_plan"); // 0.25 kg/wk vs 0.35%/wk of ~72 kg ≈ 0.25 kg/wk
   });
 
   it("on plan: projects a date; slower and faster are named plainly", () => {

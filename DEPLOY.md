@@ -204,6 +204,57 @@ keep it invite-only.
 
 ---
 
+# Goal planner, barcode scanning, label photos (branch `goal-onboarding-scan`)
+
+See NEW-FEATURES.md for what shipped and what to test.
+
+## A. Environment variable (Vercel → Settings → Environment Variables)
+
+| Name | Value | Environments |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | your Anthropic API key | Production (and Preview if you test there) |
+
+Server-only: do **not** add a `NEXT_PUBLIC_` version. Until it's set, the
+label-photo option is hidden and manual entry works as before. Redeploy after
+adding it.
+
+## B. Migration `20261204180000_label_scans` (additive, NOT applied yet)
+
+Creates one table, `label_scans` (id, user_id, created_at), with RLS on and
+no policies, for the 30-label-reads-per-day limit. It stores no images and no
+nutrition data. Nothing else changes. Apply it the same way as before
+(after a backup):
+
+```bash
+npx prisma migrate deploy
+```
+
+Until it's applied, the limit still works but is counted per server
+instance (so a person could get somewhat more than 30 a day across
+instances). Apply it before inviting many people to use label photos.
+
+The goal planner (Part A) and barcode scanning (Part B) need no migration.
+
+## Choices made where it was risky or ambiguous (safer option taken)
+
+- **Label photos are never stored.** The photo is downscaled in the browser,
+  sent once, held in memory for the model call, and dropped. Nothing about
+  the image is logged; errors log only a short reason code.
+- **Never saved without review.** The reader fills the custom-food form; the
+  person checks and edits the numbers and taps Save themselves.
+- **Model output is validated like user input**: impossible or negative
+  values are dropped, %DV-only nutrients stay empty rather than estimated.
+- **A failed read doesn't use up a scan**; an unreadable photo does (the
+  model was still called).
+- **Barcode foods people add themselves are private**: stored as their own
+  custom food (`bc:<code>:<user id>`), never added to the shared cache.
+- **Goal guardrails** are in one pure, tested module (lib/goals/plan):
+  under-18 maintenance only, pace caps, calorie floors, BMI 18.5 floor.
+- **Lifting frequency and "my own maintenance" are kept on the device**
+  (as prefill), not in the database, so no migration was needed for Part A.
+
+---
+
 # Time-based log, quick add, food icons (branch `timeline-log`)
 
 Nothing here was applied for you. The branch adds small, **additive**
@@ -267,13 +318,15 @@ select date, meal, logged_at from log_entries order by logged_at desc limit 20;
   fetched from USDA (food category) or Open Food Facts (category tags).
 - Only the icon reads it. Safe to apply before or after deploying the code.
 
-### Apply all three (in order)
+### Apply them (in order)
 
 ```bash
 npx prisma migrate deploy
 ```
 
-Prisma applies `20261205090000_log_logged_at`, `20261205100000_quick_add_food`
-and `20261205110000_food_category` in that order. Before the first one, change
+Prisma applies every pending migration in name order:
+`20261204180000_label_scans` (from the planner branch, above),
+`20261205090000_log_logged_at`, `20261205100000_quick_add_food` and
+`20261205110000_food_category`. Before the first one, change
 `'America/Toronto'` in `20261205090000_log_logged_at/migration.sql` if your
 entries were logged somewhere else (see section A).

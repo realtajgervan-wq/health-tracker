@@ -191,3 +191,14 @@ model UserProfile {
 
   @@map("user_profiles")
 }
+
+// One row per nutrition-label photo sent to the label reader, for the
+// per-user daily limit. Holds no image and no result: just who and when.
+model LabelScan {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("label_scans")
+}

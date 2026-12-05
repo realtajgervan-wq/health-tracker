@@ -79,6 +79,7 @@ import * as customRoute from "@/app/api/foods/custom/route";
 import * as customIdRoute from "@/app/api/foods/custom/[id]/route";
 import * as searchRoute from "@/app/api/foods/search/route";
 import * as barcodeRoute from "@/app/api/foods/barcode/[code]/route";
+import * as labelRoute from "@/app/api/foods/label/route";
 
 const A = "aaaaaaaa-0000-4000-8000-00000000000a";
 const B = "bbbbbbbb-0000-4000-8000-00000000000b";
@@ -161,6 +162,8 @@ describe("every route needs a session", () => {
       () => customIdRoute.PATCH(send("/api/foods/custom/x", "PATCH", {}), ctx({ id: "x" })),
     ],
     ["GET /api/foods/search", () => searchRoute.GET(get("/api/foods/search?q=banana"))],
+    ["GET /api/foods/label", () => labelRoute.GET()],
+    ["POST /api/foods/label", () => labelRoute.POST(send("/api/foods/label", "POST", {}))],
     [
       "GET /api/foods/barcode/[code]",
       () => barcodeRoute.GET(get("/api/foods/barcode/3017624010701"), ctx({ code: "3017624010701" })),
@@ -477,6 +480,36 @@ describe("custom foods", () => {
     expect(ownEdit.status).toBe(200);
     const ownLog = await logRoute.POST(send("/api/log", "POST", { date: DAY, meal: "snack", foodId: food.id, gramsConsumed: 50 }));
     expect(ownLog.status).toBe(201);
+  });
+
+  it("a scanned barcode's own food is private to the person who added it", async () => {
+    const code = "0628915117001";
+    as(A);
+    const missing = await barcodeRoute.GET(get(`/api/foods/barcode/${code}`), ctx({ code }));
+    expect(missing.status).toBe(404);
+    const made = await customRoute.POST(send("/api/foods/custom", "POST", { ...CUSTOM, barcode: code }));
+    expect(made.status).toBe(201);
+    const { food } = await json<{ food: { id: string } }>(made);
+    expect(h.db.tables.food.find((f) => f.id === food.id)?.ownerId).toBe(A);
+
+    const found = await barcodeRoute.GET(get(`/api/foods/barcode/${code}`), ctx({ code }));
+    expect((await json<{ food: { id: string } }>(found)).food.id).toBe(food.id);
+
+    // B scanning the same code sees "not found", not A's food...
+    as(B);
+    const theirs = await barcodeRoute.GET(get(`/api/foods/barcode/${code}`), ctx({ code }));
+    expect(theirs.status).toBe(404);
+    // ...and adding it themselves makes a separate row, leaving A's alone.
+    const bMade = await customRoute.POST(send("/api/foods/custom", "POST", { ...CUSTOM, name: "B's", barcode: code }));
+    const bFood = (await json<{ food: { id: string } }>(bMade)).food;
+    expect(bFood.id).not.toBe(food.id);
+    expect(h.db.tables.food.find((f) => f.id === food.id)?.name).toBe("Gran's flapjack");
+  });
+
+  it("rejects a malformed barcode on a custom food", async () => {
+    as(A);
+    const res = await customRoute.POST(send("/api/foods/custom", "POST", { ...CUSTOM, barcode: "abc" }));
+    expect(res.status).toBe(400);
   });
 
   it("shared-cache foods stay loggable by everyone", async () => {

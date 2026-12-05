@@ -45,7 +45,7 @@ function TabLink({ tab, active }: { tab: Tab; active: boolean }) {
 }
 
 /** Screens outside the signed-in app (auth, first run) have no tab bar. */
-const NO_TABS = ["/sign-in", "/sign-up", "/auth", "/welcome"];
+const NO_TABS = ["/sign-in", "/sign-up", "/auth", "/welcome", "/plan"];
 
 export function TabBar() {
   const pathname = usePathname() ?? "/";

@@ -234,7 +234,7 @@ export function suggestMacroAdjustment(input: SuggestInput): MacroSuggestion {
   // bodyweight has since risen past the last derivation.
   const keptProtein =
     mode === "cut" || mode === "lean_bulk"
-      ? evidenceBasedProtein(currentWeightKg, current.protein_g)
+      ? evidenceBasedProtein(currentWeightKg, current.protein_g, profile?.heightCm)
       : current.protein_g;
   const proteinFloored = keptProtein > current.protein_g;
 

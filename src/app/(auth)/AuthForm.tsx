@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, type CSSProperties } from "react";
 import { signIn, signUp, type AuthState } from "./actions";
-import a from "./auth.module.css";
+import a from "@/components/ui/flow.module.css";
 
 const COPY = {
   "sign-in": {
